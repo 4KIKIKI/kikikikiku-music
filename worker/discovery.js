@@ -15,6 +15,15 @@ export async function recommendations(u,json){
  const tag=(u.searchParams.get('tag')||'').slice(0,100),uid=u.searchParams.get('user'),kind=u.searchParams.get('kind');
  const p=new URLSearchParams({q:tag,targets:tag?'tagsExact':'title',fields,_sort:'-startTime',_limit:'20'});
  p.set('filters[genre.keyword][0]','音楽・サウンド');
- if(kind==='creator'&&/^\d{1,15}$/.test(uid||'')){p.set('q','');p.set('filters[userId][0]',uid)}
+ if(kind==='creator'){
+  if(!/^\d{1,15}$/.test(uid||''))return json({items:[]},200);
+  try{
+   const r=await fetch('https://nvapi.nicovideo.jp/v2/users/'+uid+'/videos?sortKey=registeredAt&sortOrder=desc&pageSize=20&page=1',{headers:{...UA,'X-Frontend-ID':'6','X-Frontend-Version':'0'},redirect:'manual'});
+   if(r.ok){const j=await r.json();const items=(j.data?.items||[]).map(x=>x.essential||x.video||x).filter(x=>valid(x.id)&&x.title).map(x=>({contentId:x.id,title:x.title,thumbnailUrl:x.thumbnail?.url||x.thumbnail?.middleUrl||x.thumbnail?.largeUrl||'',lengthSeconds:x.duration||0,userId:Number(uid),startTime:x.registeredAt||''}));if(items.length)return json({items},200);
+    const ids=(j.data?.items||[]).map(x=>x.essential?.id||x.video?.id||x.id).filter(valid).slice(0,12);if(ids.length){const u=new URL('https://local.invalid/metadata');u.searchParams.set('ids',ids.join(','));return metadata(u,json)}
+   }
+  }catch{}
+  return json({items:[]},200);
+ }
  try{let items=await snapshot(p);if(kind==='creator')items=items.filter(x=>String(x.userId)===uid);return json({items},200)}catch{return json({items:[]},200)}
 }

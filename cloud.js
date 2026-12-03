@@ -30,7 +30,7 @@ async function api(path,method='GET',data,quiet=false){
  const headers={};if(token)headers.Authorization='Bearer '+token;if(data!==undefined)headers['Content-Type']='application/json';
  const requestToken=token;const response=await fetch(DEFAULT_PROXY+path,{method,headers,body:data===undefined?undefined:JSON.stringify(data),cache:'no-store',credentials:'omit'});
  let j;try{j=await response.json()}catch{throw Error('共有サーバーに接続できません')}
- if(!response.ok){if(response.status===401&&token&&token===requestToken&&!path.startsWith('/api/google')&&!quiet){message('ログインの有効期限を確認してください。編集中の内容は保持しています。');}throw Error(j.error||'共有機能に接続できません（'+response.status+'）')}return j
+ if(!response.ok){if(response.status===401&&token&&token===requestToken&&!path.startsWith('/api/google')&&!quiet){throw Error('ログインの有効期限が切れました。編集中の内容は保持しています。')}throw Error(j.error||'共有機能に接続できません（'+response.status+'）')}return j
 }
 async function run(fn){
  if(busy)return;if(pendingKey){message('ログインキーを保存してから進んでください');return}busy=true;message('');
@@ -68,7 +68,7 @@ async function googleButton(parent,name,linking=false){
    if(!linking){token=data.token;remember()}
    account=data.user;setAccount();
    if(linking){await profileForm();message('Googleアカウントを連携しました')}
-   else{await profileForm();message('Googleログイン成功。プロフィールを確認して保存してください。')}
+   else{await profileForm();window.refreshMusicHome?.();message('Googleログイン成功。プロフィールを確認して保存してください。')}
   })
  }});
  parent.replaceChildren();
@@ -97,7 +97,7 @@ function profileTracks(items,top=false){
  if(!items.length){content.append(elem('p','note','まだ再生履歴はありません'));return}
  const list=elem('ul','tracks');content.append(list);
  const clean=cleanList(items);renderTracks(list,clean,{play:i=>{state.shuffle=false;updateShuffle();playTracks(clean,i);expandMusic()},empty:'曲がありません'});
- if(top)Array.from(list.children).forEach((li,i)=>{const text=li.querySelector('.s');if(text)text.textContent+=' ・ '+items[i].plays+'回'});
+ if(top)Array.from(list.children).forEach((li,i)=>{const text=li.querySelector('.s');if(text){text.textContent+=' ・ '+items[i].plays+'回';text.dataset.keep='1'}});
 }
 async function profileForm(id=null,editing=false,publicPreview=false){
  if(!id&&!account)return loginForm();
@@ -312,5 +312,5 @@ pick=async function(t){
 
 const link=new URL(location.href).searchParams.get('playlist'),profileId=new URL(location.href).searchParams.get('profile');
 $('#profileBtn').onclick=()=>{showWorkspace(dlg);if(isEditing())return;setAccount();run(async()=>{await restore();setAccount();await profileForm()})};
-(async()=>{await restore();setAccount();await loadLikes().catch(()=>{});refreshHeart();window.refreshMusicHome=async()=>{let profile=null;if(account)try{profile=await api('/api/profile/me','GET',undefined,true)}catch{}return refreshMusicHome(profile,id=>{showWorkspace(dlg);if(!isEditing())run(()=>detail(id))})};window.refreshMusicHome();if((profileId&&/^[0-9a-f-]{36}$/.test(profileId))||(link&&/^[0-9a-f-]{36}$/.test(link))){showWorkspace(dlg);run(()=>profileId?profileForm(profileId):detail(link))}})();
+(async()=>{await restore();setAccount();await loadLikes().catch(()=>{});refreshHeart();window.refreshMusicHome=async()=>{let profile=null;if(account)try{profile=await api('/api/profile/me','GET',undefined,true)}catch{}return refreshMusicHome(profile,(id,local)=>{showWorkspace(dlg);if(!isEditing())run(()=>local?localDetail(id):detail(id))})};window.refreshMusicHome();if((profileId&&/^[0-9a-f-]{36}$/.test(profileId))||(link&&/^[0-9a-f-]{36}$/.test(link))){showWorkspace(dlg);run(()=>profileId?profileForm(profileId):detail(link))}})();
 })();
