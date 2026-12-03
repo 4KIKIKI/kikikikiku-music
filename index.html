@@ -11,12 +11,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@300;400;500;700&amp;display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=13">
+<link rel="stylesheet" href="style.css?v=14">
 </head>
 <body>
 <header class="top">
  <h1>KikikiKu Music</h1>
- <div class="header-actions">
+ <div class="header-actions"><button id="homeBtn" class="icon-btn" aria-label="ホーム"></button>
   <button id="searchToggle" class="icon-btn" aria-label="曲を検索"></button>
   <button id="libraryBtn" class="icon-btn" aria-label="ライブラリ"></button>
   <button id="cloudBtn" class="icon-btn" aria-label="みんなのプレイリスト"></button>
@@ -24,8 +24,9 @@
   <button id="settingsBtn" class="icon-btn" aria-label="設定"></button>
  </div>
 </header>
+<section id="homePage" aria-label="ホーム"><div class="home-intro"><h2>ホーム</h2><button id="homeRefresh">更新</button></div><div id="homeSections"></div></section>
 <main class="player-home">
- <div class="player-core">
+ <div class="player-core"><div class="player-top"><button id="minimizeBtn" class="icon-btn" aria-label="再生画面を閉じる"></button></div>
   <div id="stage" class="stage audio">
    <div id="placeholder">♫</div><img id="artwork" alt="" hidden>
    <div id="frameWrap" hidden><iframe id="player" title="ニコニコ動画プレイヤー" allow="autoplay; fullscreen" allowfullscreen></iframe></div>
@@ -51,6 +52,10 @@
   </div>
  </div>
 </main>
+<footer id="miniPlayer" aria-label="ミニプレイヤー">
+ <div id="miniProgress"></div><button id="miniExpand" class="mini-song" aria-label="再生画面を開く"><img id="miniArt" alt="" hidden><span id="miniTitle">曲を選択してください</span></button>
+ <button id="miniPrev" class="icon-btn" aria-label="前の曲"></button><button id="miniPlay" class="icon-btn" aria-label="再生・一時停止"></button><button id="miniNext" class="icon-btn" aria-label="次の曲"></button><button id="miniQueue" class="icon-btn" aria-label="再生キュー"></button><button id="miniUp" class="icon-btn" aria-label="再生画面を開く"></button>
+</footer>
 <dialog id="searchDialog" class="sheet wide">
  <div class="sheet-head"><h2 id="listTitle">検索結果</h2><button data-close class="icon-btn close-icon" aria-label="閉じる">×</button></div>
    <form id="searchForm">
@@ -110,15 +115,16 @@
 
 <div id="toast" role="status"></div>
 <dialog id="cloudDialog" style="width:min(680px,94vw);max-height:85dvh;overflow:auto">
-  <div class="sheet-head"><h3 id="cloudHeading">みんなのプレイリスト</h3><button id="cloudClose" class="icon-btn close-icon" aria-label="閉じる">×</button></div>
+  <div class="sheet-head"><h3 id="cloudHeading">みんなのプレイリスト</h3><div class="sheet-actions"><button id="cloudSave" class="icon-btn" aria-label="保存" hidden></button><button id="cloudClose" class="icon-btn close-icon" aria-label="閉じる">×</button></div></div>
   <div id="cloudAccount" class="note"></div>
   <div class="row" id="cloudNav"></div>
   <p id="cloudStatus" class="note" role="status"></p>
   <div id="cloudContent"></div>
 
 </dialog>
-<script src="app.js?v=13"></script>
-<script src="ui.js?v=13"></script>
-<script src="cloud.js?v=13"></script>
+<script src="app.js?v=14"></script>
+<script src="ui.js?v=14"></script>
+<script src="workspace.js?v=14"></script>
+<script src="cloud.js?v=14"></script>
 </body>
 </html>

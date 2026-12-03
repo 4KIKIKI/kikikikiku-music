@@ -1,4 +1,4 @@
-const CACHE='kikikikiku-v13',ASSETS=['./','index.html','style.css','app.js','cloud.js','style.css?v=13','app.js?v=13','cloud.js?v=13','ui.js?v=13','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png'];
+const CACHE='kikikikiku-v14',ASSETS=['./','index.html','style.css','app.js','cloud.js','style.css?v=14','app.js?v=14','cloud.js?v=14','ui.js?v=14','workspace.js?v=14','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>(k.startsWith('nicomusic-')||k.startsWith('kikikikiku-'))&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin||!new URL(e.request.url).pathname.startsWith(new URL(self.registration.scope).pathname))return;e.respondWith(fetch(e.request).catch(async()=>await caches.match(e.request)||(e.request.mode==='navigate'?await caches.match('./'):null)||Response.error()))});
