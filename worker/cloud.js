@@ -57,7 +57,7 @@ export async function cloud(req,env,json){
       const b=await body(req);
       if(typeof b.proof!=='string'||!KEY.test(b.proof))fail(400,'ログインをやり直してください');
       const nonce=await hash(b.proof);
-      let g;try{g=await verifyGoogle(b.credential,nonce)}catch(e){const code=['Invalid token','Invalid header','Invalid issuer','Invalid audience','Invalid time','Invalid nonce','Invalid subject','Invalid signature','Unknown signing key','Google keys unavailable','Invalid claims','Verification runtime error'].includes(e.message)?e.message:'Verification failed';fail(401,'Google認証エラー（'+code+' / API v14）。Googleログインを開き直してください')}
+      let g;try{g=await verifyGoogle(b.credential,nonce)}catch(e){const code=['Invalid token','Invalid header','Invalid issuer','Invalid audience','Invalid time','Invalid nonce','Invalid subject','Invalid signature','Unknown signing key','Google keys unavailable','Invalid claims','Verification runtime error'].includes(e.message)?e.message:'Verification failed';fail(401,'Google認証エラー（'+code+' / API v15）。Googleログインを開き直してください')}
       await initAuth(db);
       const linking=path.endsWith('/link'), old=linking?await user(db,req,true):null;
       await db.prepare('DELETE FROM google_nonces WHERE expires_at<=?').bind(now()).run();
@@ -120,6 +120,18 @@ export async function cloud(req,env,json){
       const r=await db.prepare('INSERT INTO playlists(id,owner_id,name,description,visibility,tracks_json) SELECT ?,?,?,?,?,? WHERE (SELECT count(*) FROM playlists WHERE owner_id=?)<100').bind(id,a.id,p.name,p.description,p.visibility,JSON.stringify(p.items),a.id).run();
       if(!r.meta.changes)fail(409,'クラウド保存は100リストまで');
       return json(view(await owned(db,id,a),a,true),201);
+    }
+    const bulkId=path.startsWith('/api/playlist-bulk/')?path.slice('/api/playlist-bulk/'.length):'';
+    if(method==='POST'&&ID.test(bulkId)){
+      const a=await user(db,req,true),incoming=tracks((await body(req)).items);
+      for(let attempt=0;attempt<4;attempt++){
+        const p=await owned(db,bulkId,a),old=JSON.parse(p.tracks_json),seen=new Set(old.map(t=>t.id)),add=incoming.filter(t=>!seen.has(t.id)&&seen.add(t.id));
+        if(old.length+add.length>200)fail(409,'1リストにつき200曲まで');
+        if(!add.length)return json({added:0},200);
+        const r=await db.prepare('UPDATE playlists SET tracks_json=?,updated_at=unixepoch() WHERE id=? AND owner_id=? AND tracks_json=?').bind(JSON.stringify([...old,...add]),bulkId,a.id,p.tracks_json).run();
+        if(r.meta.changes)return json({added:add.length},200);
+      }
+      fail(409,'リストが更新されました。もう一度お試しください');
     }
     const addId=path.startsWith('/api/playlist-add/')?path.slice('/api/playlist-add/'.length):'';
     if(method==='POST'&&ID.test(addId)){

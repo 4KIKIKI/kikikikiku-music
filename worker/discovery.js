@@ -13,8 +13,8 @@ export async function metadata(u,json){
 }
 export async function recommendations(u,json){
  const tag=(u.searchParams.get('tag')||'').slice(0,100),uid=u.searchParams.get('user'),kind=u.searchParams.get('kind');
- const p=new URLSearchParams({q:tag,targets:tag?'tagsExact':'title',fields,_sort:'-startTime',_limit:'20'});
- p.set('filters[genre.keyword][0]','音楽・サウンド');
+ const p=new URLSearchParams({q:tag||'VOCALOID',targets:'tagsExact',fields,_sort:kind==='popular'?'-viewCounter':'-startTime',_limit:'20'});
+ // Explicit music tag query avoids empty-query and obsolete genre filters.
  if(kind==='creator'){
   if(!/^\d{1,15}$/.test(uid||''))return json({items:[]},200);
   try{
@@ -25,5 +25,5 @@ export async function recommendations(u,json){
   }catch{}
   return json({items:[]},200);
  }
- try{let items=await snapshot(p);if(kind==='creator')items=items.filter(x=>String(x.userId)===uid);return json({items},200)}catch{return json({items:[]},200)}
+ try{let items=await snapshot(p);return json({items},200)}catch{return json({items:[],error:'音楽情報の取得に失敗しました'},502)}
 }
