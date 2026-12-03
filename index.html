@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#C8D9E6">
+<title>KIKIKIKIKU MUSIC</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1><span>♫</span> KIKIKIKIKU MUSIC</h1>
+  <form id="searchForm">
+    <input id="searchInput" placeholder="キーワード / 動画URL / sm番号" autocomplete="off" required>
+    <select id="searchSort" aria-label="並び順">
+      <option value="-viewCounter">再生数順</option>
+      <option value="-startTime">新着順</option>
+      <option value="-mylistCounter">マイリスト順</option>
+      <option value="-likeCounter">いいね順</option>
+    </select>
+    <label class="chk"><input type="checkbox" id="tagOnly">タグ完全一致</label>
+    <label class="chk"><input type="checkbox" id="musicOnly">音楽のみ</label>
+    <button class="primary">検索</button>
+  </form>
+  <button id="settingsBtn">⚙ 設定</button>
+</header>
+
+<div class="layout">
+  <nav class="side">
+    <h2>ライブラリ</h2>
+    <ul id="playlistList"></ul>
+    <button id="newPlaylistBtn">＋ 新規プレイリスト</button>
+  </nav>
+
+  <main class="main">
+    <h2 id="listTitle">検索結果</h2>
+    <div id="listActions"></div>
+    <ul id="trackList" class="tracks"></ul>
+  </main>
+
+  <aside class="now">
+    <div id="stage" class="stage audio">
+      <div id="placeholder">♫</div>
+      <img id="artwork" alt="" hidden>
+      <div id="frameWrap" hidden>
+        <iframe id="player" title="ニコニコ動画プレイヤー" allow="autoplay; fullscreen" allowfullscreen></iframe>
+      </div>
+    </div>
+    <div class="now-meta">
+      <div id="nowTitle">未再生</div>
+      <a id="nowLink" target="_blank" rel="noopener" hidden>ニコニコで開く ↗</a>
+    </div>
+    <div id="playerNotice" class="note" role="status">曲を選ぶと再生できます。</div>
+
+    <div class="tabs">
+      <button data-tab="lyrics" class="active">歌詞</button>
+      <button data-tab="queue">再生キュー</button>
+    </div>
+
+    <div id="lyricsPanel" class="panel">
+      <div class="lyrics-src">
+        <button data-src="desc" class="active">説明文</button>
+        <button data-src="vocadb">VocaDB</button>
+      </div>
+      <pre id="lyrics"></pre>
+      <div id="lyricsNote" class="note"></div>
+    </div>
+
+    <ul id="queuePanel" class="panel tracks hidden"></ul>
+  </aside>
+</div>
+
+<footer class="bar">
+  <div class="ctrl">
+    <button id="shuffleBtn" title="シャッフル">シャッフル</button>
+    <button id="prevBtn" title="前へ">⏮</button>
+    <button id="playBtn" title="再生/一時停止">▶</button>
+    <button id="nextBtn" title="次へ">⏭</button>
+    <button id="repeatBtn">リピート:オフ</button>
+  </div>
+  <div class="seekwrap">
+    <div id="barTitle">曲を選択してください</div>
+    <div class="seekrow">
+      <input type="range" id="seek" min="0" max="1000" value="0" aria-label="再生位置">
+      <span id="time">0:00 / 0:00</span>
+    </div>
+  </div>
+  <input type="range" id="volume" min="0" max="100" aria-label="音量">
+  <button id="modeBtn">動画を表示</button>
+</footer>
+
+<dialog id="plDialog">
+  <h3>プレイリストに追加</h3>
+  <div id="plChoices"></div>
+  <button data-close>閉じる</button>
+</dialog>
+
+<dialog id="settings">
+  <h3>設定</h3>
+  <label>検索用プロキシURL<br>
+    <input id="proxyInput" placeholder="https://xxxx.workers.dev" style="width:100%">
+  </label>
+  <p class="note">未設定でも動画URL・sm番号の追加はできます。<br>キーワード検索には付属のWorkerが必要です。</p>
+  <p class="note">プレイリストのバックアップ／端末間の移行</p>
+  <div class="row">
+    <button id="exportBtn">書き出し</button>
+    <label class="btnlike">読み込み<input type="file" id="importInput" accept="application/json" hidden></label>
+  </div>
+  <div class="row end">
+    <button id="saveSettings" class="primary">保存</button>
+    <button data-close>閉じる</button>
+  </div>
+</dialog>
+
+<div id="toast" role="status"></div>
+<script src="app.js"></script>
+</body>
+</html>

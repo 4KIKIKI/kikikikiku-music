@@ -1,0 +1,21 @@
+// Browser origins allowed for the published app and local development.
+const ALLOWED = new Set(['https://4kikiki.github.io','http://localhost:8766','http://127.0.0.1:8766']);
+export default {
+  async fetch(req) {
+    const u=new URL(req.url), origin=req.headers.get('Origin');
+    const cors={'Vary':'Origin','Access-Control-Allow-Methods':'GET, OPTIONS','Content-Type':'application/json; charset=utf-8'};
+    if(origin&&ALLOWED.has(origin))cors['Access-Control-Allow-Origin']=origin;
+    const json=(o,status)=>new Response(JSON.stringify(o),{status,headers:cors});
+    if(origin&&!ALLOWED.has(origin))return json({meta:{status:403}},403);
+    if(req.method==='OPTIONS')return new Response(null,{status:204,headers:cors});
+    if(req.method!=='GET'||u.pathname!=='/search')return json({meta:{status:404}},404);
+    if(!u.searchParams.get('q')||u.searchParams.get('q').length>500)return json({meta:{status:400,errorMessage:'Invalid query'}},400);
+    try {
+      const p=new URLSearchParams(u.search);
+      p.set('_limit',String(Math.min(50,Math.max(1,Number(p.get('_limit'))||50))));
+      p.set('_context','kikikikiku-music-personal');
+      const r=await fetch('https://snapshot.search.nicovideo.jp/api/v2/snapshot/video/contents/search?'+p,{headers:{'User-Agent':'KIKIKIKIKU-MUSIC-personal/1.0'}});
+      return new Response(r.body,{status:r.status,headers:cors});
+    } catch {return json({meta:{status:502,errorMessage:'Upstream unavailable'}},502)}
+  }
+};
