@@ -35,7 +35,7 @@ $('#lyricsOpen').onclick=()=>{$('[data-tab=lyrics]').click();showWorkspace($('#i
 $('#addCurrent').onclick=()=>{const t=state.queue[state.index];if(t)pick(t);else toast('曲を選択してください')};
 for(const [id,icon] of Object.entries({searchToggle:'search',libraryBtn:'cassette',cloudBtn:'people',profileBtn:'user',settingsBtn:'gear',heartBtn:'heart',addCurrent:'add',lyricsOpen:'lyrics',queueOpen:'queue',modeBtn:'video',nowLink:'external',shuffleBtn:'shuffle',prevBtn:'prev',nextBtn:'next'}))musicIcon($('#'+id),icon);
 updatePlay();updateRepeat();updateShuffle();
-for(const d of $$('dialog'))d.addEventListener('click',e=>{if(e.target!==d)return;const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()});
+for(const d of $('dialog'))d.addEventListener('click',e=>{if(d.classList.contains('workspace-panel')||e.target!==d)return;const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()});
 
 function applyAutoCover(tile,items,seed=''){
  const candidates=items.filter(x=>x.thumb);if(!candidates.length)return;let hash=0;for(const ch of items.map(x=>x.id).join(','))hash=(hash*31+ch.charCodeAt(0))>>>0;const t=candidates[hash%candidates.length];

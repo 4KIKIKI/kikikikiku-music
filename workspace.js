@@ -1,12 +1,12 @@
 // Navigation is independent from the embedded player lifecycle.
 Object.assign(ICONS,{home:'<path d="m3 10 9-7 9 7v10h-6v-6H9v6H3z"/>',down:'<path d="m5 9 7 7 7-7"/>',up:'<path d="m5 15 7-7 7 7"/>',save:'<path d="M4 3h13l4 4v14H3V3zM7 3v7h10V3M7 21v-7h10v7"/>',edit:'<path d="m4 16 12-12 4 4L8 20H4zM13 7l4 4"/>',share:'<circle cx="5" cy="12" r="3"/><circle cx="19" cy="5" r="3"/><circle cx="19" cy="19" r="3"/><path d="m8 11 8-4m-8 6 8 4"/>',copy:'<rect x="7" y="7" width="14" height="14" rx="2"/><path d="M17 7V3H3v14h4"/>'});
-const panels=[$('#searchDialog'),$('#cloudDialog'),$('#infoDialog')];let activePanel=null,expanded=false;
-function selectPanel(d){activePanel=d;for(const p of panels)p.classList.toggle('workspace-active',p===d);document.body.classList.toggle('workspace-open',!!d)}
+const panels=[$('#searchDialog'),$('#cloudDialog'),$('#infoDialog')];let activePanel=null,expanded=false,panelTrail=[];
+function selectPanel(d){if(d&&activePanel&&activePanel!==d)panelTrail=panelTrail.filter(x=>x!==activePanel).concat(activePanel);activePanel=d;for(const p of panels)p.classList.toggle('workspace-active',p===d);document.body.classList.toggle('workspace-open',!!d)}
 function showWorkspace(d){expanded=false;document.body.classList.remove('expanded-player');if(!d.open)d.show();selectPanel(d);syncMini()}
 function expandMusic(){expanded=true;document.body.classList.add('expanded-player');syncMini()}
 function minimizeMusic(){expanded=false;document.body.classList.remove('expanded-player');syncMini()}
-function goHome(){minimizeMusic();selectPanel(null);window.refreshMusicHome?.()}
-for(const d of panels){d.classList.add('workspace-panel');d.addEventListener('close',()=>{if(!d.open&&activePanel===d)selectPanel(null)})}
+function goHome(){minimizeMusic();panelTrail=[];selectPanel(null);window.refreshMusicHome?.()}
+for(const d of panels){d.classList.add('workspace-panel');d.addEventListener('close',()=>{if(!d.open&&activePanel===d){const prior=panelTrail.pop();activePanel=null;selectPanel(prior?.open?prior:null)}})}
 $('#homeBtn').onclick=goHome;$('#minimizeBtn').onclick=minimizeMusic;$('#miniExpand').onclick=$('#miniUp').onclick=expandMusic;$('#miniPrev').onclick=prev;$('#miniNext').onclick=()=>next();$('#miniPlay').onclick=toggle;$('#miniQueue').onclick=()=>{$('[data-tab=queue]').click();showWorkspace($('#infoDialog'))};
 for(const [id,name] of Object.entries({homeBtn:'home',minimizeBtn:'down',miniPrev:'prev',miniPlay:'play',miniNext:'next',miniQueue:'queue',miniUp:'up',cloudSave:'save'}))musicIcon($('#'+id),name);
 function syncMini(){const t=state.queue[state.index];$('#miniTitle').textContent=t?.title||'曲を選択してください';const a=$('#miniArt');a.hidden=!t?.thumb;if(t?.thumb&&a.getAttribute('src')!==t.thumb)a.src=t.thumb;$('#miniProgress').style.width=(state.dur?Math.min(100,state.cur/state.dur*100):0)+'%';musicIcon($('#miniPlay'),state.status===2?'pause':'play')}

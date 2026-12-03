@@ -515,3 +515,5 @@ body{height:100dvh;min-height:0;overflow:hidden;padding:12px;display:flex;flex-d
  .workspace-panel[open].workspace-active{inset:116px 7px 83px;padding:12px 14px 18px}.workspace-panel .sheet-head{top:-12px}
  #homePage{padding:15px 8px 95px}.home-strip{grid-auto-columns:135px;gap:12px}.home-shelf h2{font-size:18px}.ctrl .icon-btn{height:46px}.ctrl #playBtn{justify-content:center;height:64px}
 }
+
+#cloudSave:not([hidden]){display:inline-grid;background:#294B59;color:#fff;box-shadow:var(--raised)}#cloudSave:not([hidden])::after{color:#fff}#cloudDialog .sheet-head{top:-20px}#cloudDialog .sheet-head h3{font-size:20px}.labeled-action{margin:4px}.workspace-panel .row:has(.labeled-action){flex-wrap:wrap;align-items:center;gap:10px}.workspace-panel .track .acts{flex-wrap:wrap} @media(max-width:700px){#cloudDialog .sheet-head{top:-12px}#cloudSave:not([hidden]){display:flex;justify-content:center;background:none;color:#294B59} }

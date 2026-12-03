@@ -13,29 +13,32 @@ const message=s=>{status.textContent=s||''};
 function field(label,type='text',value='',max=200){let box=elem('label');box.style.display='block';box.style.margin='8px 0';box.append(elem('div','note',label));let input=elem(type==='textarea'?'textarea':'input');if(type!=='textarea')input.type=type;input.value=value;input.maxLength=max;input.style.width='100%';box.append(input);content.append(box);return input}
 function selectField(label,options,current){let box=elem('label');box.style.display='block';box.style.margin='8px 0';box.append(elem('div','note',label));let s=elem('select');s.style.width='100%';for(const [value,name] of options){const o=elem('option','',name);o.value=value;s.append(o)}s.value=current;box.append(s);content.append(box);return s}
 function action(label,fn,parent=content){const b=button(label,()=>run(fn));parent.append(b);return b}
+function fixedSave(fn){const b=$('#cloudSave');b.hidden=false;b.onclick=()=>run(fn);return b}
+function toolAction(icon,label,fn,parent=content){const b=labelIcon(button('',()=>run(fn)),icon,label);parent.append(b);return b}
 function setAccount(){
  const badge=$('#profileBtn');musicIcon(badge,'user');if(account&&avatar){const im=elem('img');im.src=avatar;im.alt='';badge.replaceChildren(im)}
  badge.title=account?account.display_name+' のプロフィール':'Googleログイン';
  $('#cloudAccount').textContent=account?'ログイン中：'+account.display_name:'未ログイン';
  nav.replaceChildren();
- action('みんなのリスト',()=>{publicQuery='';publicOffset=0;return browse()},nav);
- action('ライブラリ',library,nav);
+ action('みんなのリスト',()=>{if(isEditing()&&!confirm('保存していない変更を破棄しますか？'))return;publicQuery='';publicOffset=0;return browse()},nav);
+ action('ライブラリ',()=>{if(!isEditing()||confirm('保存していない変更を破棄しますか？'))return library()},nav);
  if(!account)action('Googleログイン',loginForm,nav);
 }
-function heading(s){$('#cloudHeading').textContent=s}
+function heading(s){$('#cloudHeading').textContent=s;$('#cloudSave').hidden=true;$('#cloudSave').onclick=null;dlg.scrollTop=0;}
 function clearAccount(){forget();token=null;account=null;avatar='';likedTracks=[];likedAccount=null;refreshHeart();pendingKey=null;historyEnabled=false;content.replaceChildren();if(state.cloudPlayback){state.queue=[];stop();state.cloudPlayback=false}setAccount()}
-async function api(path,method='GET',data){
+async function api(path,method='GET',data,quiet=false){
  const headers={};if(token)headers.Authorization='Bearer '+token;if(data!==undefined)headers['Content-Type']='application/json';
  const requestToken=token;const response=await fetch(DEFAULT_PROXY+path,{method,headers,body:data===undefined?undefined:JSON.stringify(data),cache:'no-store',credentials:'omit'});
  let j;try{j=await response.json()}catch{throw Error('共有サーバーに接続できません')}
- if(!response.ok){if(response.status===401&&token&&token===requestToken&&!path.startsWith('/api/google'))clearAccount();throw Error(j.error||'共有機能に接続できません（'+response.status+'）')}return j
+ if(!response.ok){if(response.status===401&&token&&token===requestToken&&!path.startsWith('/api/google')&&!quiet){message('ログインの有効期限を確認してください。編集中の内容は保持しています。');}throw Error(j.error||'共有機能に接続できません（'+response.status+'）')}return j
 }
 async function run(fn){
  if(busy)return;if(pendingKey){message('ログインキーを保存してから進んでください');return}busy=true;message('');
  try{await fn()}catch(e){message(e.message||'エラーが発生しました')}finally{busy=false}
 }
-function open(){if(!dlg.open)dlg.showModal();setAccount();return run(async()=>{await restore();setAccount();publicOffset=0;publicQuery='';return browse()})}
-function close(){if(pendingKey&&!confirm('ログインキーを保存しましたか？閉じると再表示できません。'))return;pendingKey=null;dlg.close()}
+function open(){showWorkspace(dlg);if(isEditing())return;setAccount();return run(async()=>{await restore();setAccount();publicOffset=0;publicQuery='';return browse()})}
+function isEditing(){return !$('#cloudSave').hidden}
+function close(){if(isEditing()&&!confirm('編集中の内容を閉じますか？ 保存していない変更は失われます。'))return;if(pendingKey&&!confirm('ログインキーを保存しましたか？閉じると再表示できません。'))return;pendingKey=null;dlg.close()}
 $('#cloudBtn').onclick=open;$('#cloudClose').onclick=close;dlg.addEventListener('cancel',e=>{e.preventDefault();close()});
 async function restore(){
  if(account)return;if(restorePromise)return restorePromise;
@@ -93,7 +96,7 @@ async function convertImage(file){
 function profileTracks(items,top=false){
  if(!items.length){content.append(elem('p','note','まだ再生履歴はありません'));return}
  const list=elem('ul','tracks');content.append(list);
- const clean=cleanList(items);renderTracks(list,clean,{play:i=>{state.shuffle=false;updateShuffle();playTracks(clean,i);dlg.close()},empty:'曲がありません'});
+ const clean=cleanList(items);renderTracks(list,clean,{play:i=>{state.shuffle=false;updateShuffle();playTracks(clean,i);expandMusic()},empty:'曲がありません'});
  if(top)Array.from(list.children).forEach((li,i)=>{const text=li.querySelector('.s');if(text)text.textContent+=' ・ '+items[i].plays+'回'});
 }
 async function profileForm(id=null,editing=false,publicPreview=false){
@@ -116,7 +119,7 @@ async function profileForm(id=null,editing=false,publicPreview=false){
   content.append(elem('h4','','項目別の公開設定'));
   const selectors={};for(const [k,label] of Object.entries(profileLabels))selectors[k]=selectField(label,[['true','公開'],['false','非公開']],String(p.privacy[k]));
   const opt=elem('label','row'),check=elem('input');check.type='checkbox';check.checked=p.historyEnabled;opt.append(check,elem('span','','ログイン中の再生履歴を記録する'));content.append(opt,elem('p','note','公開にした再生履歴・ランキングは他のユーザーも閲覧できます。記録を有効にすると今後聴いた曲を保存します。過去の履歴は取得しません。'));
-  action('プロフィールを保存',async()=>{
+  fixedSave(async()=>{
    if(converting)throw Error('画像の読み込みが完了していません');
    const r=await api('/api/profile/me','PUT',{name:name.value.trim(),avatar,privacy:Object.fromEntries(Object.entries(selectors).map(([k,s])=>[k,s.value==='true'])),historyEnabled:check.checked});
    account.display_name=r.display_name;historyEnabled=r.historyEnabled;setAccount();await profileForm();message('プロフィールを保存しました')
@@ -141,7 +144,7 @@ async function profileForm(id=null,editing=false,publicPreview=false){
 window.addEventListener('kikikiku-play',e=>{
  if(!account||!token||!historyEnabled)return;
  const data=e.detail;if(!data?.track)return;
- api('/api/history','POST',data).catch(()=>{});
+ api('/api/history','POST',data,true).catch(()=>{});
 });
 async function copyText(text){try{await navigator.clipboard.writeText(text);message('コピーしました')}catch{prompt('コピーしてください',text)}}
 function showKey(key){
@@ -188,26 +191,26 @@ async function detail(id,editing=false){
  if(p.creatorId)action('作成者のプロフィール',()=>profileForm(p.creatorId));
  if(p.description)content.append(elem('p','',p.description));
  const row=elem('div','row');content.append(row);
- function play(i,shuffle=false){if(!items[i])return;state.shuffle=shuffle;updateShuffle();playTracks(items,i,true,{playlistId:p.id});dlg.close()}
- action('▶ すべて再生',()=>play(0),row).disabled=!items.length;
- action('シャッフル再生',()=>play(Math.floor(Math.random()*items.length),true),row).disabled=!items.length;
- if(account&&(p.visibility==='public'||p.isOwner)){const f=await api('/api/favorites/'+p.id);let favorite=f.favorite;const fav=action(favorite?'♥ お気に入り解除':'♡ お気に入り登録',async()=>{const r=await api('/api/favorites/'+p.id,favorite?'DELETE':'PUT');favorite=r.favorite;fav.textContent=favorite?'♥ お気に入り解除':'♡ お気に入り登録';message(favorite?'お気に入りに登録しました':'お気に入りから削除しました')},row)}
- if(p.visibility!=='private')action('共有リンクをコピー',()=>{const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('playlist',p.id);return copyText(u.href)},row);
- action('端末にコピー',()=>{if(p.visibility==='private'&&!confirm('この端末のブラウザにコピーします。ログアウト後も端末内に残ります。続けますか？'))return;const id='pl'+crypto.randomUUID();playlists[id]={name:p.name,items:items.map(t=>({...t})),cover};savePL();message('端末にコピーしました')},row);
- const list=elem('ul','tracks');content.append(list);renderTracks(list,items,{play:i=>play(i),empty:'曲がありません'});
+ function play(i,shuffle=false){if(!items[i])return;state.shuffle=shuffle;updateShuffle();playTracks(items,i,true,{playlistId:p.id});expandMusic()}
+ toolAction('play','すべて再生',()=>play(0),row).disabled=!items.length;
+ toolAction('shuffle','シャッフル再生',()=>play(Math.floor(Math.random()*items.length),true),row).disabled=!items.length;
+ if(account&&(p.visibility==='public'||p.isOwner)){const f=await api('/api/favorites/'+p.id);let favorite=f.favorite;const fav=toolAction(favorite?'liked':'heart',favorite?'お気に入り解除':'お気に入り登録',async()=>{const r=await api('/api/favorites/'+p.id,favorite?'DELETE':'PUT');favorite=r.favorite;labelIcon(fav,favorite?'liked':'heart',favorite?'お気に入り解除':'お気に入り登録');message(favorite?'お気に入りに登録しました':'お気に入りから削除しました')},row)}
+ if(p.visibility!=='private')toolAction('share','共有リンクをコピー',()=>{const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('playlist',p.id);return copyText(u.href)},row);
+ toolAction('copy','端末にコピー',()=>{if(p.visibility==='private'&&!confirm('この端末のブラウザにコピーします。ログアウト後も端末内に残ります。続けますか？'))return;const id='pl'+crypto.randomUUID();playlists[id]={name:p.name,items:items.map(t=>({...t})),cover};savePL();message('端末にコピーしました')},row);
+ const list=elem('ul','tracks');if(!editing){content.append(list);renderTracks(list,items,{play:i=>play(i),empty:'曲がありません'})}
  if(!p.isOwner)return;
  if(!editing){
-  action('プレイリスト管理',()=>detail(id,true),row);
-  action('曲を検索して追加',()=>startAdd({id,name:p.name,cloud:true}),row);
+  toolAction('edit','プレイリスト管理',()=>detail(id,true),row);
+  toolAction('add','曲を検索して追加',()=>startAdd({id,name:p.name,cloud:true}),row);
   return;
  }
- action('プレイリストに戻る',()=>detail(id));
+ row.hidden=true;action('プレイリストに戻る',()=>{if(confirm('保存していない変更を破棄して戻りますか？'))return detail(id)});
  content.append(elem('hr'),elem('h4','','編集・公開設定'));
  const name=diceInput(field('プレイリスト名','text',p.name,200)),desc=field('説明文','textarea',p.description,1000),vis=visibilityField(p.visibility);
  const editCover=coverControl(cover,items);
  content.append(elem('h4','','曲の順番（追加順が初期値）'));
  const order=elem('ul','tracks');content.append(order);const draft=items.slice();orderEditor(order,draft);
- action('変更を保存',async()=>{
+ fixedSave(async()=>{
   if(!name.value.trim())throw Error('名前を入力してください');
   if(vis.value!==p.visibility&&vis.value!=='private'&&!confirm('公開範囲を変更しますか？'))return;
   const c=editCover();await api('/api/playlists/'+id,'PUT',{name:name.value.trim(),description:desc.value,visibility:vis.value,items:draft});await api('/api/covers/'+id,'PUT',{cover:c});await detail(id);message('変更を保存しました')
@@ -237,7 +240,7 @@ async function addTo(dest,t){
  toast('プレイリストに追加しました');
  }finally{addLocks.delete(lock)}
 }
-function startAdd(dest){if(dlg.open)dlg.close();openMusicSearch({...dest,add:t=>addTo(dest,t)})}
+function startAdd(dest){openMusicSearch({...dest,add:t=>addTo(dest,t)})}
 async function createList(initial=null){
  heading('新規プレイリスト');content.replaceChildren();
  const name=diceInput(field('プレイリスト名','text','',200));name.placeholder='名前を入力、またはサイコロ';
@@ -258,20 +261,20 @@ async function localDetail(id,editing=false){
  const title=elem('div','library-row');title.append(coverTile(p.cover,p.items),elem('h3','',p.name));content.append(title,elem('p','note','端末内 ・ '+p.items.length+'曲'));
  if(!editing){
   const row=elem('div','row');content.append(row);
-  action('すべて再生',()=>{state.shuffle=false;updateShuffle();playTracks(p.items,0,false,{localName:p.name});dlg.close()},row).disabled=!p.items.length;
-  action('曲を追加',()=>startAdd({id,name:p.name,cloud:false}),row);action('管理',()=>localDetail(id,true),row);
-  const ul=elem('ul','tracks');content.append(ul);renderTracks(ul,p.items,{play:i=>{playTracks(p.items,i,false,{localName:p.name});dlg.close()}});
+  toolAction('play','すべて再生',()=>{state.shuffle=false;updateShuffle();playTracks(p.items,0,false,{localName:p.name});expandMusic()},row).disabled=!p.items.length;
+  toolAction('add','曲を追加',()=>startAdd({id,name:p.name,cloud:false}),row);toolAction('edit','プレイリスト管理',()=>localDetail(id,true),row);
+  const ul=elem('ul','tracks');content.append(ul);renderTracks(ul,p.items,{play:i=>{playTracks(p.items,i,false,{localName:p.name});expandMusic()}});
   return;
  }
  const name=diceInput(field('プレイリスト名','text',p.name,200)),getCover=coverControl(p.cover,p.items),draft=p.items.slice(),ul=elem('ul','tracks');content.append(ul);orderEditor(ul,draft);
- action('保存',()=>{if(!name.value.trim())throw Error('名前を入力してください');p.name=name.value.trim();p.items=draft;p.cover=getCover();savePL();return localDetail(id)});
+ fixedSave(()=>{if(!name.value.trim())throw Error('名前を入力してください');p.name=name.value.trim();p.items=draft;p.cover=getCover();savePL();return localDetail(id)});
  action('削除',()=>{if(confirm('このプレイリストを削除しますか？')){delete playlists[id];savePL();return library()}});
 }
 async function library(){
  heading('ライブラリ');content.replaceChildren();action('＋ 新規プレイリスト',()=>createList());
  content.append(elem('h4','','お気に入りの曲'));
  if(account){await loadLikes();}else likedTracks=cleanList(LS.get('likedTracks',[]));
- const liked=elem('ul','tracks');content.append(liked);renderTracks(liked,likedTracks,{play:i=>{playTracks(likedTracks,i,!!account);dlg.close()},actions:[['×','お気に入り解除',i=>run(async()=>{await toggleLike(likedTracks[i],false);await library()})]]});
+ const liked=elem('ul','tracks');content.append(liked);renderTracks(liked,likedTracks,{play:i=>{playTracks(likedTracks,i,!!account);expandMusic()},actions:[['×','お気に入り解除',i=>run(async()=>{await toggleLike(likedTracks[i],false);await library()})]]});
  content.append(elem('h4','','自分のプレイリスト'));
  if(account){const mine=await api('/api/mine');for(const p of mine.items)await summaryTile(p)}
  for(const [id,p] of Object.entries(playlists)){const row=elem('div','library-row');row.append(coverTile(p.cover,p.items));action(p.name+'（端末内・'+p.items.length+'曲）',()=>localDetail(id),row);content.append(row)}
@@ -282,9 +285,9 @@ async function summaryTile(p){
  const row=elem('div','library-row');let cover='',items=[{id:p.id}];try{cover=(await api('/api/covers/'+p.id)).cover;if(!cover)items=(await api('/api/playlists/'+p.id)).items||items}catch{}
  row.append(coverTile(cover,items));action(p.name,()=>detail(p.id),row);row.append(elem('span','note',(p.count??0)+'曲'));content.append(row);
 }
-async function loadLikes(){
+async function loadLikes(quiet=false){
  if(!account){likedTracks=cleanList(LS.get('likedTracks',[]));likedAccount=null;refreshHeart();return}
- if(likedAccount!==account.id){const result=await api('/api/likes');likedTracks=cleanList(result.items);likedAccount=account.id}refreshHeart();
+ if(likedAccount!==account.id){const result=await api('/api/likes','GET',undefined,quiet);likedTracks=cleanList(result.items);likedAccount=account.id}refreshHeart();
 }
 function refreshHeart(){
  const t=state.queue[state.index],b=$('#heartBtn'),on=!!t&&likedTracks.some(x=>x.id===t.id);musicIcon(b,on?'liked':'heart');b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));b.title=on?'お気に入りから解除':'お気に入りに追加';b.disabled=!t;
@@ -296,18 +299,18 @@ async function toggleLike(t,desired){
  refreshHeart();toast(desired?'お気に入りに追加しました':'お気に入りから解除しました');
 }
 $('#heartBtn').onclick=async()=>{try{await loadLikes();const t=state.queue[state.index];if(t)await toggleLike(t,!likedTracks.some(x=>x.id===t.id))}catch(e){toast(e.message)}};
-window.addEventListener('music-track',()=>queueMicrotask(()=>{refreshHeart();loadLikes().catch(()=>{})}));
-$('#libraryBtn').onclick=()=>{if(!dlg.open)dlg.showModal();run(async()=>{await restore();setAccount();await library()})};
+window.addEventListener('music-track',()=>queueMicrotask(()=>{refreshHeart();loadLikes(true).catch(()=>{})}));
+$('#libraryBtn').onclick=()=>{showWorkspace(dlg);if(isEditing())return;run(async()=>{await restore();setAccount();await library()})};
 // Every add action opens the same local/cloud chooser.
 pick=async function(t){
  const d=$('#plDialog'),box=$('#plChoices');box.replaceChildren();d.showModal();
  function add(dest){box.append(button(dest.name,async()=>{try{await addTo(dest,t);d.close()}catch(e){toast(e.message)}}))}
  for(const [id,p] of Object.entries(playlists))add({id,name:p.name+'（端末内）',cloud:false});
  if(account)try{for(const p of (await api('/api/mine')).items)add({id:p.id,name:p.name,cloud:true})}catch(e){box.append(elem('p','note',e.message))}
- box.append(button('＋ 新規プレイリスト',()=>{d.close();if($('#searchDialog').open)$('#searchDialog').close();if(!dlg.open)dlg.showModal();run(()=>createList(t))}));
+ box.append(button('＋ 新規プレイリスト',()=>{d.close();if($('#searchDialog').open)$('#searchDialog').close();showWorkspace(dlg);run(()=>createList(t))}));
 };
 
 const link=new URL(location.href).searchParams.get('playlist'),profileId=new URL(location.href).searchParams.get('profile');
-$('#profileBtn').onclick=()=>{if(!dlg.open)dlg.showModal();setAccount();run(async()=>{await restore();setAccount();await profileForm()})};
-(async()=>{await restore();setAccount();await loadLikes().catch(()=>{});refreshHeart();if((profileId&&/^[0-9a-f-]{36}$/.test(profileId))||(link&&/^[0-9a-f-]{36}$/.test(link))){if(!dlg.open)dlg.showModal();run(()=>profileId?profileForm(profileId):detail(link))}})();
+$('#profileBtn').onclick=()=>{showWorkspace(dlg);if(isEditing())return;setAccount();run(async()=>{await restore();setAccount();await profileForm()})};
+(async()=>{await restore();setAccount();await loadLikes().catch(()=>{});refreshHeart();window.refreshMusicHome=async()=>{let profile=null;if(account)try{profile=await api('/api/profile/me','GET',undefined,true)}catch{}return refreshMusicHome(profile,id=>{showWorkspace(dlg);if(!isEditing())run(()=>detail(id))})};window.refreshMusicHome();if((profileId&&/^[0-9a-f-]{36}$/.test(profileId))||(link&&/^[0-9a-f-]{36}$/.test(link))){showWorkspace(dlg);run(()=>profileId?profileForm(profileId):detail(link))}})();
 })();
