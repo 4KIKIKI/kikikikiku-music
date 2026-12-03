@@ -1,3 +1,4 @@
+import {verifyGoogle} from './google.js';
 // Cloud playlist API. Only hashed random credentials are stored.
 const ID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const KEY=/^[0-9a-f]{64}$/;
@@ -8,7 +9,8 @@ const hash=async x=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().e
 class ApiError extends Error {constructor(status,message){super(message);this.status=status}}
 const fail=(s,m)=>{throw new ApiError(s,m)};
 const tables=["CREATE TABLE IF NOT EXISTS account_keys (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, key_hash TEXT NOT NULL UNIQUE)","CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires_at INTEGER NOT NULL)","CREATE INDEX IF NOT EXISTS sessions_expiry_idx ON sessions(expires_at)"];
-async function initAuth(db){await db.batch(tables.map(s=>db.prepare(s)))}
+const googleTables=["CREATE TABLE IF NOT EXISTS google_accounts (google_sub TEXT PRIMARY KEY, user_id TEXT NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE)","CREATE TABLE IF NOT EXISTS google_nonces (nonce TEXT PRIMARY KEY, expires_at INTEGER NOT NULL)","CREATE INDEX IF NOT EXISTS google_nonces_expiry_idx ON google_nonces(expires_at)"];
+async function initAuth(db){await db.batch([...tables,...googleTables].map(s=>db.prepare(s)))}
 async function body(req){
   if(!req.headers.get('Content-Type')?.startsWith('application/json'))fail(415,'JSON required');
   const reader=req.body?.getReader();if(!reader)fail(400,'Invalid body');
@@ -47,13 +49,46 @@ export async function cloud(req,env,json){
   try{
     if(!env.DB)fail(503,'データベース未接続');
     const db=env.DB, u=new URL(req.url), path=u.pathname, method=req.method;
-    if(method==='POST'&&path==='/api/register'){
-      const b=await body(req), name=str(b.name,80,1);
+    if(method==='POST'&&(path==='/api/google'||path==='/api/google/link')){
+      const b=await body(req);
+      if(typeof b.proof!=='string'||!KEY.test(b.proof))fail(400,'ログインをやり直してください');
+      const nonce=await hash(b.proof);
+      let g;try{g=await verifyGoogle(b.credential,nonce)}catch{fail(401,'Googleの認証を確認できません。もう一度ログインしてください')}
       await initAuth(db);
-      const id=crypto.randomUUID(),key=random();
-      await db.batch([db.prepare('INSERT INTO users(id,display_name) VALUES(?,?)').bind(id,name),db.prepare('INSERT INTO account_keys(user_id,key_hash) VALUES(?,?)').bind(id,await hash(key))]);
-      return json({user:{id,display_name:name},key,token:await session(db,id)},201);
+      const linking=path.endsWith('/link'), old=linking?await user(db,req,true):null;
+      await db.prepare('DELETE FROM google_nonces WHERE expires_at<=?').bind(now()).run();
+      const used=await db.prepare('INSERT OR IGNORE INTO google_nonces(nonce,expires_at) VALUES(?,?)').bind(nonce,g.exp).run();
+      if(!used.meta.changes)fail(409,'この認証は使用済みです。もう一度ログインしてください');
+      const lookup=()=>db.prepare('SELECT u.id,u.display_name FROM google_accounts g JOIN users u ON g.user_id=u.id WHERE g.google_sub=?').bind(g.sub).first();
+      let a=await lookup();
+      if(linking){
+        if(a&&a.id!==old.id)fail(409,'このGoogleアカウントは別のアカウントに連携済みです');
+        const current=await db.prepare('SELECT google_sub FROM google_accounts WHERE user_id=?').bind(old.id).first();
+        if(current&&current.google_sub!==g.sub)fail(409,'別のGoogleアカウントと連携済みです');
+        await db.prepare('INSERT OR IGNORE INTO google_accounts(google_sub,user_id) VALUES(?,?)').bind(g.sub,old.id).run();
+        a=await lookup();if(!a||a.id!==old.id)fail(409,'連携できませんでした');
+        return json({user:a,linked:true},200);
+      }
+      if(!a){
+        const id=crypto.randomUUID(),name=typeof b.name==='string'&&b.name.trim()?str(b.name,80,1):'ユーザー-'+id.slice(0,8);
+        await db.batch([
+          db.prepare('INSERT INTO users(id,display_name) SELECT ?,? WHERE NOT EXISTS(SELECT 1 FROM google_accounts WHERE google_sub=?)').bind(id,name,g.sub),
+          db.prepare('INSERT OR IGNORE INTO google_accounts(google_sub,user_id) SELECT ?,id FROM users WHERE id=?').bind(g.sub,id)
+        ]);
+        a=await lookup();
+      }
+      if(!a)fail(503,'アカウントを作成できませんでした');
+      return json({user:a,token:await session(db,a.id)},200);
     }
+    if(method==='GET'&&path==='/api/me'){
+      const a=await user(db,req,true);return json({user:a},200);
+    }
+    if(method==='PUT'&&path==='/api/me'){
+      const a=await user(db,req,true),b=await body(req),name=str(b.name,80,1);
+      await db.prepare('UPDATE users SET display_name=? WHERE id=?').bind(name,a.id).run();
+      return json({user:{id:a.id,display_name:name}},200);
+    }
+    if(method==='POST'&&path==='/api/register')fail(410,'新規登録はGoogleログインをご利用ください');
     if(method==='POST'&&path==='/api/login'){
       const b=await body(req),key=String(b.key||'').trim().toLowerCase();
       if(!KEY.test(key))fail(401,'ログインキーが違います');

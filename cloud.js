@@ -3,33 +3,80 @@
 'use strict';
 const dlg=$('#cloudDialog'),content=$('#cloudContent'),nav=$('#cloudNav'),status=$('#cloudStatus');
 let token=null,account=null,pendingKey=null,busy=false,publicQuery='',publicOffset=0;
+const GOOGLE_CLIENT_ID="49773681491-gt631hitina0d5fbqt8cmnmqtqbv9l4f.apps.googleusercontent.com";
+let googleLoad=null,googleRender=0;
+const SESSION_KEY='kikikikiku.cloud.session';
+function remember(){try{sessionStorage.setItem(SESSION_KEY,token)}catch{}}
+function forget(){try{sessionStorage.removeItem(SESSION_KEY)}catch{}}
 const visibilityLabel={private:'非公開',public:'公開',unlisted:'限定公開'};
 const message=s=>{status.textContent=s||''};
 function field(label,type='text',value='',max=200){let box=elem('label');box.style.display='block';box.style.margin='8px 0';box.append(elem('div','note',label));let input=elem(type==='textarea'?'textarea':'input');if(type!=='textarea')input.type=type;input.value=value;input.maxLength=max;input.style.width='100%';box.append(input);content.append(box);return input}
 function selectField(label,options,current){let box=elem('label');box.style.display='block';box.style.margin='8px 0';box.append(elem('div','note',label));let s=elem('select');s.style.width='100%';for(const [value,name] of options){const o=elem('option','',name);o.value=value;s.append(o)}s.value=current;box.append(s);content.append(box);return s}
 function action(label,fn,parent=content){const b=button(label,()=>run(fn));parent.append(b);return b}
-function setAccount(){const s=$('#cloudAccount');s.textContent=account?'ログイン中：'+account.display_name:'未ログイン（公開リストの閲覧・再生はできます）';nav.replaceChildren();action('みんなのリスト',()=>{publicQuery='';publicOffset=0;return browse()},nav);action('自分のクラウド',()=>account?mine():loginForm(),nav);action('端末から保存',()=>account?saveForm():loginForm(),nav);if(account)action('ログアウト',logout,nav);else action('ログイン／登録',loginForm,nav)}
-function clearAccount(){token=null;account=null;pendingKey=null;if(state.cloudPlayback){state.queue=[];stop();state.cloudPlayback=false}setAccount()}
+function setAccount(){const s=$('#cloudAccount');s.textContent=account?'ログイン中：'+account.display_name:'未ログイン（公開リストの閲覧・再生はできます）';nav.replaceChildren();action('みんなのリスト',()=>{publicQuery='';publicOffset=0;return browse()},nav);action('自分のクラウド',()=>account?mine():loginForm(),nav);action('端末から保存',()=>account?saveForm():loginForm(),nav);if(account){action('アカウント設定',profileForm,nav);action('ログアウト',logout,nav)}else action('Googleログイン',loginForm,nav)}
+function clearAccount(){forget();token=null;account=null;pendingKey=null;if(state.cloudPlayback){state.queue=[];stop();state.cloudPlayback=false}setAccount()}
 async function api(path,method='GET',data){
  const headers={};if(token)headers.Authorization='Bearer '+token;if(data!==undefined)headers['Content-Type']='application/json';
  const response=await fetch(DEFAULT_PROXY+path,{method,headers,body:data===undefined?undefined:JSON.stringify(data),cache:'no-store',credentials:'omit'});
  let j;try{j=await response.json()}catch{throw Error('共有サーバーに接続できません')}
- if(!response.ok){if(response.status===401&&token)clearAccount();throw Error(j.error||'共有機能に接続できません（'+response.status+'）')}return j
+ if(!response.ok){if(response.status===401&&token&&!path.startsWith('/api/google'))clearAccount();throw Error(j.error||'共有機能に接続できません（'+response.status+'）')}return j
 }
 async function run(fn){
  if(busy)return;if(pendingKey){message('ログインキーを保存してから進んでください');return}busy=true;message('');
  try{await fn()}catch(e){message(e.message||'エラーが発生しました')}finally{busy=false}
 }
-function open(){if(!dlg.open)dlg.showModal();setAccount();return run(()=>{publicOffset=0;publicQuery='';return browse()})}
+function open(){if(!dlg.open)dlg.showModal();setAccount();return run(async()=>{await restore();setAccount();publicOffset=0;publicQuery='';return browse()})}
 function close(){if(pendingKey&&!confirm('ログインキーを保存しましたか？閉じると再表示できません。'))return;pendingKey=null;dlg.close()}
 $('#cloudBtn').onclick=open;$('#cloudClose').onclick=close;dlg.addEventListener('cancel',e=>{e.preventDefault();close()});
-function loginForm(){
- content.replaceChildren();content.append(elem('h4','','アカウント登録'),elem('p','note','メールアドレス不要。登録時に発行されるログインキーを保存してください。紛失した場合は復旧できません。'));
- const name=field('ニックネーム','text','',80);name.autocomplete='nickname';
- action('新規アカウントを作成',async()=>{if(!name.value.trim())throw Error('ニックネームを入力してください');const r=await api('/api/register','POST',{name:name.value.trim()});token=r.token;account=r.user;setAccount();showKey(r.key)});
- content.append(elem('hr'),elem('h4','','ログイン'));
- const key=field('ログインキー（64文字）','password','',64);key.autocomplete='off';
- action('ログイン',async()=>{const r=await api('/api/login','POST',{key:key.value.trim()});token=r.token;account=r.user;key.value='';setAccount();const id=new URL(location.href).searchParams.get('playlist');if(id)await detail(id);else await mine()});
+async function restore(){
+ if(account)return;let saved;try{saved=sessionStorage.getItem(SESSION_KEY)}catch{}
+ if(!saved||!/^[0-9a-f]{64}$/.test(saved))return;
+ token=saved;try{account=(await api('/api/me')).user}catch{token=null;account=null;forget()}
+}
+function loadGoogle(){
+ if(window.google?.accounts?.id)return Promise.resolve();
+ if(!googleLoad)googleLoad=new Promise((resolve,reject)=>{
+  const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=()=>window.google?.accounts?.id?resolve():reject(Error('Googleログインを読み込めません'));s.onerror=()=>reject(Error('Googleログインを読み込めません'));document.head.append(s)
+ }).catch(e=>{googleLoad=null;throw e});
+ return googleLoad;
+}
+async function googleButton(parent,name,linking=false){
+ const generation=++googleRender;
+ const bytes=crypto.getRandomValues(new Uint8Array(32));
+ const hex=a=>Array.from(new Uint8Array(a),b=>b.toString(16).padStart(2,'0')).join('');
+ const proof=hex(bytes),nonce=hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(proof)));
+ await loadGoogle();if(generation!==googleRender||!parent.isConnected)return;
+ google.accounts.id.initialize({client_id:GOOGLE_CLIENT_ID,nonce,ux_mode:'popup',auto_select:false,callback:r=>{
+  if(generation!==googleRender||!parent.isConnected||!dlg.open)return;
+  if(linking&&!account)return;
+  run(async()=>{
+   const data=await api(linking?'/api/google/link':'/api/google','POST',{credential:r.credential,proof,name:name?.value.trim()||''});
+   if(!linking){token=data.token;remember()}
+   account=data.user;setAccount();
+   if(linking){await profileForm();message('Googleアカウントを連携しました')}
+   else{const id=new URL(location.href).searchParams.get('playlist');if(id)await detail(id);else await mine()}
+  })
+ }});
+ parent.replaceChildren();
+ google.accounts.id.renderButton(parent,{theme:'outline',size:'large',text:linking?'continue_with':'signin_with',shape:'rectangular',locale:'ja'});
+}
+async function loginForm(){
+ content.replaceChildren();content.append(elem('h4','','Googleでログイン'),elem('p','note','専用の登録やパスワードは不要です。初回は表示名だけ設定できます。Googleの本名・メールアドレスは保存しません。'));
+ const name=field('公開用ニックネーム（任意・初回のみ）','text','',80);name.autocomplete='nickname';
+ const host=elem('div','row');content.append(host);host.textContent='Googleログインを読み込み中…';
+ const old=elem('details');old.append(elem('summary','','以前のログインキーをお持ちの方'));content.append(old);
+ const key=elem('input');key.type='password';key.placeholder='以前のログインキー';key.maxLength=64;key.autocomplete='off';old.append(key);
+ action('旧アカウントでログイン',async()=>{const r=await api('/api/login','POST',{key:key.value.trim()});token=r.token;account=r.user;remember();key.value='';setAccount();await profileForm();message('旧アカウントにGoogleを連携できます')},old);
+ try{await googleButton(host,name)}catch(e){host.textContent=e.message;action('再試行',loginForm)}
+}
+async function profileForm(){
+ if(!account)return loginForm();
+ content.replaceChildren();content.append(elem('h4','','アカウント設定'));
+ const name=field('公開用ニックネーム','text',account.display_name,80);
+ action('表示名を保存',async()=>{const r=await api('/api/me','PUT',{name:name.value.trim()});account=r.user;setAccount();message('保存しました')});
+ content.append(elem('p','note','以前のログインキーで利用していたアカウントをGoogleに連携すると、クラウドプレイリストをそのまま利用できます。'));
+ const host=elem('div','row');content.append(host);host.textContent='Googleログインを読み込み中…';
+ try{await googleButton(host,null,true)}catch(e){host.textContent=e.message}
 }
 async function copyText(text){try{await navigator.clipboard.writeText(text);message('コピーしました')}catch{prompt('コピーしてください',text)}}
 function showKey(key){
@@ -58,7 +105,7 @@ async function browse(){
  renderSummaries(data.items);const pages=elem('div','row');content.append(pages);if(publicOffset)action('前のページ',()=>{publicOffset-=30;return browse()},pages);if(data.more)action('次のページ',()=>{publicOffset+=30;return browse()},pages)
 }
 async function mine(){
- const data=await api('/api/mine');content.replaceChildren();content.append(elem('h4','','自分のクラウドプレイリスト'),elem('p','note','クラウドに保存した内容を、同じログインキーで別端末から利用できます。'));renderSummaries(data.items)
+ const data=await api('/api/mine');content.replaceChildren();content.append(elem('h4','','自分のクラウドプレイリスト'),elem('p','note','クラウドに保存した内容を、同じGoogleアカウントで別端末から利用できます。'));renderSummaries(data.items)
 }
 function localOptions(){return Object.entries(playlists).map(([id,p])=>[id,p.name+'（'+p.items.length+'曲）'])}
 function visibilityField(v='private'){return selectField('公開範囲',[['private','非公開（自分だけ）'],['public','公開（誰でも閲覧）'],['unlisted','限定公開（リンクを知っている人）']],v)}
@@ -89,5 +136,5 @@ async function detail(id){
  action('クラウドから削除',async()=>{if(!confirm('このクラウドプレイリストを削除しますか？'))return;await api('/api/playlists/'+p.id,'DELETE');await mine();message('削除しました')})
 }
 const link=new URL(location.href).searchParams.get('playlist');
-if(link&&/^[0-9a-f-]{36}$/.test(link)){dlg.showModal();setAccount();run(()=>detail(link))}
+if(link&&/^[0-9a-f-]{36}$/.test(link)){dlg.showModal();setAccount();run(async()=>{await restore();setAccount();await detail(link)})}
 })();
