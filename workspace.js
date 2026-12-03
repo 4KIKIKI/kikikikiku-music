@@ -4,14 +4,16 @@ const panels=[$('#searchDialog'),$('#cloudDialog'),$('#infoDialog')];let activeP
 function selectPanel(d){if(d&&activePanel&&activePanel!==d)panelTrail=panelTrail.filter(x=>x!==activePanel).concat(activePanel);activePanel=d;for(const p of panels)p.classList.toggle('workspace-active',p===d);document.body.classList.toggle('workspace-open',!!d)}
 function showWorkspace(d){expanded=false;document.body.classList.remove('expanded-player');if(!d.open)d.show();selectPanel(d);syncMini()}
 function expandMusic(){expanded=true;document.body.classList.add('expanded-player');syncMini()}
+window.expandMusic=expandMusic;
 function minimizeMusic(){expanded=false;document.body.classList.remove('expanded-player');syncMini()}
 function goHome(){minimizeMusic();panelTrail=[];selectPanel(null);Promise.resolve().then(()=>window.refreshMusicHome?.()).catch(reportHomeError)}
 for(const d of panels){d.classList.add('workspace-panel');d.addEventListener('close',()=>{if(!d.open&&activePanel===d){const prior=panelTrail.pop();activePanel=null;selectPanel(prior?.open?prior:null)}})}
+$('#pipBtn').onclick=()=>{if(!state.pid){toast('先に曲を選択してください');return}$('#pipHelp').showModal()};$('#pipShow').onclick=()=>{$('#pipHelp').close();if(showPiPPlayer())toast('動画内の全画面ボタンから小窓再生を開始してください')};
 $('#brandHome').onclick=goHome;$('#homeBtn').onclick=goHome;$('#minimizeBtn').onclick=minimizeMusic;$('#miniExpand').onclick=$('#miniUp').onclick=expandMusic;$('#miniPrev').onclick=prev;$('#miniNext').onclick=()=>next();$('#miniPlay').onclick=toggle;$('#miniQueue').onclick=()=>{$('[data-tab=queue]').click();showWorkspace($('#infoDialog'))};
 for(const [id,name] of Object.entries({homeBtn:'home',minimizeBtn:'down',miniPrev:'prev',miniPlay:'play',miniNext:'next',miniQueue:'queue',miniUp:'up',cloudSave:'save'}))musicIcon($('#'+id),name);
 function syncMini(){const t=state.queue[state.index];$('#miniTitle').textContent=t?.title||'曲を選択してください';const a=$('#miniArt');a.hidden=!t?.thumb;if(t?.thumb&&a.getAttribute('src')!==t.thumb)a.src=t.thumb;$('#miniProgress').style.width=(state.dur?Math.min(100,state.cur/state.dur*100):0)+'%';musicIcon($('#miniPlay'),state.status===2?'pause':'play')}
 window.addEventListener('music-track',()=>{syncMini();});syncMini();
-const LABELS={homeBtn:'ホーム',searchToggle:'検索',libraryBtn:'ライブラリ',cloudBtn:'みんなのリスト',profileBtn:'プロフィール',settingsBtn:'設定',minimizeBtn:'最小化',heartBtn:'お気に入り',addCurrent:'リストに追加',lyricsOpen:'歌詞・説明',queueOpen:'再生キュー',modeBtn:'動画切替',nowLink:'ニコニコで視聴',shuffleBtn:'シャッフル',prevBtn:'前へ',playBtn:'再生・停止',nextBtn:'次へ',repeatBtn:'リピート',miniPrev:'前へ',miniPlay:'再生・停止',miniNext:'次へ',miniQueue:'キュー',miniUp:'拡大',cloudSave:'保存'};
+const LABELS={homeBtn:'ホーム',searchToggle:'検索',libraryBtn:'ライブラリ',cloudBtn:'みんなのリスト',profileBtn:'プロフィール',settingsBtn:'設定',minimizeBtn:'最小化',heartBtn:'お気に入り',addCurrent:'リストに追加',lyricsOpen:'歌詞・説明',queueOpen:'再生キュー',modeBtn:'動画切替',pipBtn:'小窓再生',nowLink:'ニコニコで視聴',shuffleBtn:'シャッフル',prevBtn:'前へ',playBtn:'再生・停止',nextBtn:'次へ',repeatBtn:'リピート',miniPrev:'前へ',miniPlay:'再生・停止',miniNext:'次へ',miniQueue:'キュー',miniUp:'拡大',cloudSave:'保存'};
 for(const [id,label] of Object.entries(LABELS)){const b=$('#'+id);b.dataset.label=label;if(!b.title)b.title=label;}
 function labelIcon(b,name,label){b.classList.add('icon-btn','labeled-action');b.dataset.label=label;b.title=label;b.setAttribute('aria-label',label);musicIcon(b,name);return b}
 const metaCache=new Map(),metaPending=new Map();let metaTimer=null;const unavailableMeta=new Map();

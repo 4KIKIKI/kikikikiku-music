@@ -612,3 +612,6 @@ body{height:100dvh;min-height:0;overflow:hidden;padding:12px;display:flex;flex-d
  .player-core>.player-tools{grid-column:2;grid-row:7;min-height:32px}
  .player-core .ctrl #playBtn{width:48px;height:48px;min-width:48px}
 }
+
+/* v21: keep the official iframe in place; PiP is invoked only by provider controls. */
+#pipHelp{width:min(440px,92vw);max-height:85dvh;overflow:auto}#pipHelp p{line-height:1.65;font-size:13px}#pipShow{width:100%;margin-top:8px}.player-tools #pipBtn{flex-shrink:1}

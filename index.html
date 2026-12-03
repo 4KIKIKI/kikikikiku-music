@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#89BDD3">
 <title>KikikiKu Music</title>
-<link rel="manifest" href="manifest.webmanifest?v=20">
+<link rel="manifest" href="manifest.webmanifest?v=21">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-v18.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-v18-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon-v18.png">
@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@300;400;500;700&amp;display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20">
+<link rel="stylesheet" href="style.css?v=21">
 </head>
 <body>
 <header class="top">
@@ -49,6 +49,7 @@
    <button id="lyricsOpen" class="icon-btn" aria-label="歌詞・動画説明文"></button>
    <button id="queueOpen" class="icon-btn" aria-label="再生キュー"></button>
    <button id="modeBtn" class="icon-btn" aria-label="動画表示切替"></button>
+   <button id="pipBtn" type="button" class="icon-btn" aria-label="小窓再生の設定" title="小窓再生の設定"></button>
    <a id="nowLink" class="icon-btn" target="_blank" rel="noopener" aria-label="ニコニコで開く" hidden></a>
    <input type="range" id="volume" min="0" max="100" aria-label="音量">
   </div>
@@ -103,10 +104,11 @@
   <button id="settingsProfile">アカウント・プロフィール</button>
   <p class="note">ログイン状態はこのブラウザに保存されます。</p>
   <details><summary>iPhoneでのバックグラウンド再生</summary><p class="note">Safariで再生を開始し、別のアプリに切り替えて確認してください。停止した場合、コントロールセンターに再生操作があれば再開を試せます。動画表示に切り替えると、外部プレイヤーが対応している場合はピクチャ・イン・ピクチャも利用できます。ブラウザの完全終了や次の曲の自動再生は保証できません。</p></details>
-  <p class="note">KikikiKu Music · Ver.20</p>
+  <p class="note">KikikiKu Music · Ver.21</p>
   <div hidden><button id="exportBtn">書き出し</button><input type="file" id="importInput" accept="application/json" hidden></div>
 </dialog>
 
+<dialog id="pipHelp" class="sheet"><div class="sheet-head"><h3>小窓再生（PiP）</h3><button data-close class="icon-btn close-icon" aria-label="閉じる">×</button></div><p>公式動画プレイヤーを表示したまま再生します。プレイヤー内の全画面ボタンを押し、iPhoneの全画面動画操作に小窓ボタンが表示された場合はそれを押してください。</p><p>小窓が開始できた場合は、ホーム画面に戻るか、小窓を画面の端へ移動できます。提供元が小窓再生に対応していない場合や次の曲を読み込む場合は再生が停止することがあります。</p><p>iPhoneの「設定 → 一般 → ピクチャインピクチャ」で自動開始も確認できます。</p><button id="pipShow" type="button">公式動画プレイヤーを表示</button></dialog>
 <div id="toast" role="status"></div>
 <dialog id="cloudDialog" style="width:min(680px,94vw);max-height:85dvh;overflow:auto">
   <div class="sheet-head"><h3 id="cloudHeading">みんなのプレイリスト</h3><div class="sheet-actions"><button id="cloudSave" class="icon-btn" aria-label="保存" hidden></button><button id="cloudClose" class="icon-btn close-icon" aria-label="閉じる">×</button></div></div>
@@ -116,9 +118,9 @@
   <div id="cloudContent"></div>
 
 </dialog>
-<script src="app.js?v=20"></script>
-<script src="ui.js?v=20"></script>
-<script src="workspace.js?v=20"></script>
-<script src="cloud.js?v=20"></script>
+<script src="app.js?v=21"></script>
+<script src="ui.js?v=21"></script>
+<script src="workspace.js?v=21"></script>
+<script src="cloud.js?v=21"></script>
 </body>
 </html>
