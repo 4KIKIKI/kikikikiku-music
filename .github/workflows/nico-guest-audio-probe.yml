@@ -1,0 +1,30 @@
+name: Nico guest audio connectivity
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/nico-guest-audio-probe.yml'
+      - 'diagnostics/nico-guest-audio.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test provider-issued guest audio session
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/nico-probe"
+          cp diagnostics/nico-guest-audio.mjs "$RUNNER_TEMP/nico-probe/"
+          cd "$RUNNER_TEMP/nico-probe"
+          npm install --ignore-scripts --no-audit --no-fund --save-exact @kongyo2/niconicojs@0.2.1
+          node nico-guest-audio.mjs
