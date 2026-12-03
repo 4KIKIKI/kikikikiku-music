@@ -121,6 +121,14 @@ export async function cloud(req,env,json){
       if(!r.meta.changes)fail(409,'クラウド保存は100リストまで');
       return json(view(await owned(db,id,a),a,true),201);
     }
+    const addId=path.startsWith('/api/playlist-add/')?path.slice('/api/playlist-add/'.length):'';
+    if(method==='POST'&&ID.test(addId)){
+      const a=await user(db,req,true),b=await body(req),t=tracks([b.track])[0];
+      const result=await db.prepare("UPDATE playlists SET tracks_json=json_insert(tracks_json,'$[#]',json(?)),updated_at=unixepoch() WHERE id=? AND owner_id=? AND json_array_length(tracks_json)<200 AND NOT EXISTS(SELECT 1 FROM json_each(tracks_json) WHERE json_extract(value,'$.id')=?)").bind(JSON.stringify(t),addId,a.id,t.id).run();
+      const p=await owned(db,addId,a);
+      if(!result.meta.changes&&!JSON.parse(p.tracks_json).some(x=>x.id===t.id))fail(409,'1リストにつき200曲まで');
+      return json({added:!!result.meta.changes},200);
+    }
     const id=path.startsWith('/api/playlists/')?path.slice('/api/playlists/'.length):'';
     if(ID.test(id)){
       if(method==='GET'){

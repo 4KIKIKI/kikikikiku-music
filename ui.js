@@ -10,7 +10,7 @@ function randomName(profile=false){const pick=a=>a[Math.floor(Math.random()*a.le
 function diceInput(input,profile=false){const b=iconButton('dice','名前をランダム生成',()=>{input.value=randomName(profile);input.dispatchEvent(new Event('input'))});const wrap=elem('div','name-row');input.before(wrap);wrap.append(input,b);return input}
 const COVER_COLORS=['#89BDD3','#C8D8E1','#C6D3D0','#F1F2F2','#789CB5','#B7AFC8','#D7BFA8','#A2B6A3'];
 function colorFor(items){let s=items.map(t=>t.id).join(',')||'empty-playlist';let h=0;for(let c of s)h=(h*31+c.charCodeAt(0))>>>0;return COVER_COLORS[h%COVER_COLORS.length]}
-function coverTile(value,items=[]){const tile=elem('div','cover-tile');if(/^data:image\/jpeg;base64,/.test(value||'')){const i=elem('img');i.src=value;i.alt='';tile.append(i)}else{tile.style.background=/^#[0-9a-f]{6}$/i.test(value||'')?value:colorFor(items);musicIcon(tile,'cassette');if(!value)applyAutoCover(tile,items)}return tile}
+function coverTile(value,items=[]){const tile=elem('div','cover-tile');if(/^data:image\/jpeg;base64,/.test(value||'')){const i=elem('img');i.src=value;i.alt='';tile.append(i)}else{tile.style.background=/^#[0-9a-f]{6}$/i.test(value||'')?value:colorFor(items);if(!value)applyAutoCover(tile,items)}return tile}
 async function cropFile(file,circle=true){
  if(!file||!['image/jpeg','image/png','image/webp','image/gif'].includes(file.type)||file.size>12000000)throw Error('画像は12MB以下のJPEG・PNG・WebP・GIFを選択してください');
  const url=URL.createObjectURL(file),im=new Image();im.src=url;
@@ -38,7 +38,7 @@ updatePlay();updateRepeat();updateShuffle();
 for(const d of $$('dialog'))d.addEventListener('click',e=>{if(e.target!==d)return;const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()});
 
 function applyAutoCover(tile,items,seed=''){
- const t=items.find(x=>x.thumb);if(!t)return;
+ const candidates=items.filter(x=>x.thumb);if(!candidates.length)return;let hash=0;for(const ch of items.map(x=>x.id).join(','))hash=(hash*31+ch.charCodeAt(0))>>>0;const t=candidates[hash%candidates.length];
  const img=new Image();img.crossOrigin='anonymous';img.onload=()=>{
   try{const c=document.createElement('canvas');c.width=c.height=16;const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0,16,16);const a=ctx.getImageData(0,0,16,16).data;let r=0,g=0,b=0,n=0;for(let i=0;i<a.length;i+=4){const max=Math.max(a[i],a[i+1],a[i+2]),min=Math.min(a[i],a[i+1],a[i+2]);if(a[i+3]<128||max<35||min>230)continue;const w=1+(max-min)/100;r+=a[i]*w;g+=a[i+1]*w;b+=a[i+2]*w;n+=w}if(n){const blend=x=>Math.round(x/n*.63+215*.37);tile.style.background='rgb('+[blend(r),blend(g),blend(b)].join(',')+')'}}catch{}
  };img.src=t.thumb;

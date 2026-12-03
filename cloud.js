@@ -232,9 +232,7 @@ const addLocks=new Set();
 async function addTo(dest,t){
  const lock=dest.id;if(addLocks.has(lock))throw Error('追加処理中です');addLocks.add(lock);
  try{if(dest.cloud){
-  const p=await api('/api/playlists/'+dest.id);if(!p.isOwner)throw Error('作成者だけが編集できます');
-  if(p.items.some(x=>x.id===t.id))return toast('すでに追加されています');
-  await api('/api/playlists/'+dest.id,'PUT',payload({...p,items:[...p.items,t]},p.visibility,p.description,p.name));
+  const r=await api('/api/playlist-add/'+dest.id,'POST',{track:t});if(!r.added)return toast('すでに追加されています');
  }else{const p=playlists[dest.id];if(!p)throw Error('プレイリストがありません');if(p.items.some(x=>x.id===t.id))return toast('すでに追加されています');p.items.push({...t});savePL()}
  toast('プレイリストに追加しました');
  }finally{addLocks.delete(lock)}
