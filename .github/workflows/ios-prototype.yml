@@ -1,0 +1,26 @@
+name: iOS prototype build
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'ios/**'
+      - '.github/workflows/ios-prototype.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate Xcode project
+        run: |
+          brew install xcodegen
+          bash ios/prepare.sh
+      - name: Build for iOS Simulator (no signing)
+        run: |
+          xcodebuild -project ios/KikikiKuMusic.xcodeproj -scheme KikikiKuMusic -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build/simulator CODE_SIGNING_ALLOWED=NO build
+      - name: Compile iPhone target (no signing)
+        run: |
+          xcodebuild -project ios/KikikiKuMusic.xcodeproj -scheme KikikiKuMusic -configuration Release -destination 'generic/platform=iOS' -derivedDataPath ios/build/device CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
