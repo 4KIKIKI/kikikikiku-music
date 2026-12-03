@@ -1,9 +1,10 @@
 // Browser origins allowed for the published app and local development.
 const ALLOWED = new Set(['https://4kikiki.github.io','http://localhost:8766','http://127.0.0.1:8766']);
+import {cloud} from './cloud.js';
 export default {
   async fetch(req, env) {
     const u=new URL(req.url), origin=req.headers.get('Origin');
-    const cors={'Vary':'Origin','Access-Control-Allow-Methods':'GET, OPTIONS','Content-Type':'application/json; charset=utf-8'};
+    const cors={'Vary':'Origin','Access-Control-Allow-Methods':'GET, POST, PUT, DELETE, OPTIONS','Content-Type':'application/json; charset=utf-8','Access-Control-Allow-Headers':'Content-Type, Authorization','Cache-Control':'no-store'};
     if(origin&&ALLOWED.has(origin))cors['Access-Control-Allow-Origin']=origin;
     const json=(o,status)=>new Response(JSON.stringify(o),{status,headers:cors});
     if(origin&&!ALLOWED.has(origin))return json({meta:{status:403}},403);
@@ -16,6 +17,7 @@ export default {
         return json({status:'ok',database:'connected',schema:tables.results.length===2?'ready':'not_initialized'},200);
       } catch {return json({status:'error',database:'unavailable'},503)}
     }
+    if(u.pathname.startsWith('/api/'))return cloud(req,env,json);
     if(req.method!=='GET'||u.pathname!=='/search')return json({meta:{status:404}},404);
     if(!u.searchParams.get('q')||u.searchParams.get('q').length>500)return json({meta:{status:400,errorMessage:'Invalid query'}},400);
     try {
