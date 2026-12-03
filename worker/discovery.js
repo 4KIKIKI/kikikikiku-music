@@ -25,5 +25,5 @@ export async function recommendations(u,json){
   }catch{}
   return json({items:[]},200);
  }
- try{let items=await snapshot(p);return json({items},200)}catch{return json({items:[],error:'音楽情報の取得に失敗しました'},502)}
+ try{let items=await snapshot(p);return json({items},200)}catch{try{p.set('fields','contentId,title,thumbnailUrl,lengthSeconds');p.set('targets','tags');return json({items:await snapshot(p)},200)}catch{return json({items:[],error:'音楽情報の取得に失敗しました'},502)}}
 }

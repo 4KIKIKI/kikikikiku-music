@@ -74,32 +74,12 @@ async function googleButton(parent,name,linking=false){
  parent.replaceChildren();
  google.accounts.id.renderButton(parent,{theme:'outline',size:'large',text:linking?'continue_with':'signin_with',shape:'rectangular',locale:'ja'});
 }
-const REDIRECT_URI='https://4kikiki.github.io/kikikikiku-music/', REDIRECT_KEY='kikiki.google.redirect';
-const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-function authRandom(){return Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('')}
-async function redirectGoogle(name){
- if(location.origin!==new URL(REDIRECT_URI).origin)throw Error('公開版でログインしてください');
- const proof=authRandom(),state=authRandom(),nonce=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(proof))),b=>b.toString(16).padStart(2,'0')).join('');
- sessionStorage.setItem(REDIRECT_KEY,JSON.stringify({proof,state,name:name.value.trim(),created:Date.now()}));
- const q=new URLSearchParams({client_id:GOOGLE_CLIENT_ID,redirect_uri:REDIRECT_URI,response_type:'id_token',response_mode:'fragment',scope:'openid profile',nonce,state,prompt:'select_account'});
- location.assign('https://accounts.google.com/o/oauth2/v2/auth?'+q);
-}
-const redirectResponse=(()=>{const q=new URLSearchParams(location.hash.slice(1));if(!q.has('id_token')&&!(q.has('error')&&q.has('state')))return null;history.replaceState(null,'',location.pathname+location.search);let saved;try{saved=JSON.parse(sessionStorage.getItem(REDIRECT_KEY));sessionStorage.removeItem(REDIRECT_KEY)}catch{}return {q,saved}})();
-async function finishRedirect(){
- if(!redirectResponse)return false;
- showWorkspace(dlg);
- const {q,saved}=redirectResponse;
- if(!saved||saved.state!==q.get('state')||Date.now()-saved.created>600000||!q.get('id_token')){await loginForm();message('Googleログインを完了できませんでした。もう一度お試しください。');return true}
- try{const r=await api('/api/google','POST',{credential:q.get('id_token'),proof:saved.proof,name:saved.name});token=r.token;account=r.user;remember();setAccount();await profileForm();message('Googleログイン成功。')}
- catch(e){await loginForm();message(e.message)}
- return true;
-}
+// Discard a stale fragment from the retired experimental redirect flow.
+try{sessionStorage.removeItem('kikiki.google.redirect');const old=new URLSearchParams(location.hash.slice(1));if(old.has('id_token')||(old.has('error')&&old.has('state')))history.replaceState(null,'',location.pathname+location.search)}catch{}
 async function loginForm(){
  heading('Googleログイン');content.replaceChildren();content.append(elem('h4','','Googleでログイン'),elem('p','note','専用の登録やパスワードは不要です。Googleでログインするとプロフィールが開きます。表示名はいつでも保存・変更できます。Googleの本名・メールアドレスは保存しません。'));
  const name=diceInput(field('公開用ニックネーム（任意・初回のみ）','text','',80),true);name.autocomplete='nickname';
  const host=elem('div','row');content.append(host);host.textContent='Googleログインを読み込み中…';
- action(isIOS?'Googleでログイン（iPhone・iPad）':'Googleログイン（画面切替方式）',()=>redirectGoogle(name));
- if(isIOS)content.append(elem('p','note','iPhoneでは画面切替方式をご利用ください。Google認証の後にこの画面へ戻ります。'));
  const old=elem('details');old.append(elem('summary','','以前のログインキーをお持ちの方'));content.append(old);
  const key=elem('input');key.type='password';key.placeholder='以前のログインキー';key.maxLength=64;key.autocomplete='off';old.append(key);
  action('旧アカウントでログイン',async()=>{const r=await api('/api/login','POST',{key:key.value.trim()});token=r.token;account=r.user;remember();key.value='';setAccount();await profileForm();message('旧アカウントにGoogleを連携できます')},old);
@@ -352,5 +332,23 @@ pick=async function(t){
 
 const link=new URL(location.href).searchParams.get('playlist'),profileId=new URL(location.href).searchParams.get('profile');
 $('#profileBtn').onclick=()=>{showWorkspace(dlg);if(isEditing())return;setAccount();run(async()=>{await restore();setAccount();await profileForm()})};
-(async()=>{window.refreshMusicHome=async()=>{let profile=null;if(account)try{profile=await api('/api/profile/me','GET',undefined,true)}catch{}return refreshMusicHome(profile,(id,local)=>{showWorkspace(dlg);if(!isEditing())run(()=>local?localDetail(id):detail(id))})};window.refreshMusicHome();await restore();setAccount();const redirected=await finishRedirect();loadLikes().catch(()=>{});refreshHeart();window.refreshMusicHome();if(!redirected&&((profileId&&/^[0-9a-f-]{36}$/.test(profileId))||(link&&/^[0-9a-f-]{36}$/.test(link)))){showWorkspace(dlg);run(()=>profileId?profileForm(profileId):detail(link))}})();
+// The controller and renderer have deliberately distinct names in classic browser scripts.
+let homeRequest=0;
+window.refreshMusicHome=async()=>{
+ const request=++homeRequest,current=account?.id;
+ let profile=null;
+ if(current){
+  // Show useful local/public content immediately; private profile data is optional.
+  try{profile=await Promise.race([api('/api/profile/me','GET',undefined,true),new Promise(resolve=>setTimeout(()=>resolve(null),4500))])}catch{}
+ }
+ if(request!==homeRequest||current!==account?.id)return;
+ return renderMusicHome(profile,(id,local)=>{showWorkspace(dlg);if(!isEditing())run(()=>local?localDetail(id):detail(id))});
+};
+(async()=>{
+ // Do not wait for the sign-in or favorites API to initialize the home screen.
+ window.refreshMusicHome().catch(reportHomeError);
+ try{await restore();setAccount();loadLikes().catch(()=>{});refreshHeart();if(account)window.refreshMusicHome().catch(reportHomeError);
+ if((profileId&&/^[0-9a-f-]{36}$/.test(profileId))||(link&&/^[0-9a-f-]{36}$/.test(link))){showWorkspace(dlg);run(()=>profileId?profileForm(profileId):detail(link))}}
+ catch(e){console.warn('Account initialization:',e)}
+})();
 })();
