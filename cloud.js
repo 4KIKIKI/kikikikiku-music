@@ -217,7 +217,6 @@ async function detail(id,editing=false){
 function coverControl(initial,items){
  let c=initial;const row=elem('div','library-row'),tile=coverTile(c,items),file=elem('input');file.type='file';file.accept='image/jpeg,image/png,image/webp,image/gif';file.setAttribute('aria-label','サムネイル画像を選択');
  row.append(tile,file);content.append(elem('div','note','プレイリストのサムネイル'),row);
- function redraw(){tile.replaceWith(coverTile(c,items));}
  // Replace within the row so successive changes also update the preview.
  function refresh(){row.firstElementChild.replaceWith(coverTile(c,items))}
  file.onchange=async()=>{try{const v=await cropFile(file.files[0],false);if(v){c=v;refresh()}}catch(e){message(e.message)}finally{file.value=''}};
@@ -229,13 +228,16 @@ function orderEditor(list,draft){
  function move(i,d){const j=i+d;if(j<0||j>=draft.length)return;[draft[i],draft[j]]=[draft[j],draft[i]];draw()}
  draw();
 }
+const addLocks=new Set();
 async function addTo(dest,t){
- if(dest.cloud){
+ const lock=dest.id;if(addLocks.has(lock))throw Error('追加処理中です');addLocks.add(lock);
+ try{if(dest.cloud){
   const p=await api('/api/playlists/'+dest.id);if(!p.isOwner)throw Error('作成者だけが編集できます');
   if(p.items.some(x=>x.id===t.id))return toast('すでに追加されています');
   await api('/api/playlists/'+dest.id,'PUT',payload({...p,items:[...p.items,t]},p.visibility,p.description,p.name));
  }else{const p=playlists[dest.id];if(!p)throw Error('プレイリストがありません');if(p.items.some(x=>x.id===t.id))return toast('すでに追加されています');p.items.push({...t});savePL()}
  toast('プレイリストに追加しました');
+ }finally{addLocks.delete(lock)}
 }
 function startAdd(dest){if(dlg.open)dlg.close();openMusicSearch({...dest,add:t=>addTo(dest,t)})}
 async function createList(initial=null){
@@ -271,7 +273,7 @@ async function library(){
  heading('ライブラリ');content.replaceChildren();action('＋ 新規プレイリスト',()=>createList());
  content.append(elem('h4','','お気に入りの曲'));
  if(account){await loadLikes();}else likedTracks=cleanList(LS.get('likedTracks',[]));
- const liked=elem('ul','tracks');content.append(liked);renderTracks(liked,likedTracks,{play:i=>{playTracks(likedTracks,i,!!account);dlg.close()},actions:[['×','お気に入り解除',async i=>{await toggleLike(likedTracks[i],false);await library()}]]});
+ const liked=elem('ul','tracks');content.append(liked);renderTracks(liked,likedTracks,{play:i=>{playTracks(likedTracks,i,!!account);dlg.close()},actions:[['×','お気に入り解除',i=>run(async()=>{await toggleLike(likedTracks[i],false);await library()})]]});
  content.append(elem('h4','','自分のプレイリスト'));
  if(account){const mine=await api('/api/mine');for(const p of mine.items)await summaryTile(p)}
  for(const [id,p] of Object.entries(playlists)){const row=elem('div','library-row');row.append(coverTile(p.cover,p.items));action(p.name+'（端末内・'+p.items.length+'曲）',()=>localDetail(id),row);content.append(row)}
@@ -279,11 +281,11 @@ async function library(){
  else action('Googleログインで端末間同期',loginForm);
 }
 async function summaryTile(p){
- const row=elem('div','library-row');let cover='';try{cover=(await api('/api/covers/'+p.id)).cover}catch{}
- row.append(coverTile(cover,[{id:p.id}]));action(p.name,()=>detail(p.id),row);row.append(elem('span','note',(p.count??0)+'曲'));content.append(row);
+ const row=elem('div','library-row');let cover='',items=[{id:p.id}];try{cover=(await api('/api/covers/'+p.id)).cover;if(!cover)items=(await api('/api/playlists/'+p.id)).items||items}catch{}
+ row.append(coverTile(cover,items));action(p.name,()=>detail(p.id),row);row.append(elem('span','note',(p.count??0)+'曲'));content.append(row);
 }
 async function loadLikes(){
- if(!account){likedTracks=cleanList(LS.get('likedTracks',[]));likedAccount=null;return}
+ if(!account){likedTracks=cleanList(LS.get('likedTracks',[]));likedAccount=null;refreshHeart();return}
  if(likedAccount!==account.id){const result=await api('/api/likes');likedTracks=cleanList(result.items);likedAccount=account.id}refreshHeart();
 }
 function refreshHeart(){

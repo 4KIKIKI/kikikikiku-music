@@ -469,3 +469,5 @@ dialog.wide{width:min(860px,94vw)}
 .profile-heading{display:flex;align-items:center;gap:16px;margin:14px 0}
 .profile-heading h3{font-size:24px;overflow-wrap:anywhere}
 @media(max-width:600px){body{padding:9px}.top{padding:7px;gap:5px}.top h1{font-size:15px;letter-spacing:.02em}.header-actions{gap:1px}.header-actions .icon-btn{width:32px;height:36px}.header-actions svg{width:19px;height:19px}.player-home{padding:26px 10px}.player-core .stage{width:min(100%,340px)}.player-core{gap:10px}.ctrl .icon-btn{width:42px;height:42px}.ctrl #playBtn{width:65px;height:65px}dialog.sheet,#cloudDialog,#plDialog,#settings{padding:12px 15px 20px}.sheet-head{top:-12px}.player-tools .volume-fill-wrap{display:none}}
+
+#cloudDialog .sheet-head{top:-18px}#cloudDialog .close-icon{flex-shrink:0}.track .acts button{min-width:32px}.cover-tile img{border-radius:inherit}.player-core .stage.video #artwork{visibility:hidden} .player-core .stage.audio #frameWrap{min-width:120px} @media(max-width:600px){#cloudDialog .sheet-head{top:-12px}}
