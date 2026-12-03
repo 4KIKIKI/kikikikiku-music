@@ -33,6 +33,7 @@
     <h2>ライブラリ</h2>
     <ul id="playlistList"></ul>
     <button id="newPlaylistBtn">＋ 新規プレイリスト</button>
+    <div class="row"><button id="cloudBtn">☁ みんなのプレイリスト</button></div>
   </nav>
 
   <main class="main">
@@ -116,6 +117,15 @@
 </dialog>
 
 <div id="toast" role="status"></div>
+<dialog id="cloudDialog" style="width:min(680px,94vw);max-height:85dvh;overflow:auto">
+  <h3>クラウドプレイリスト</h3>
+  <div id="cloudAccount" class="note"></div>
+  <div class="row" id="cloudNav"></div>
+  <p id="cloudStatus" class="note" role="status"></p>
+  <div id="cloudContent"></div>
+  <div class="row end"><button id="cloudClose" type="button">閉じる</button></div>
+</dialog>
 <script src="app.js"></script>
+<script src="cloud.js"></script>
 </body>
 </html>

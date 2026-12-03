@@ -15,7 +15,7 @@ let toastTimer, loadTimer, searchSeq=0;
 function toast(s){$('#toast').textContent=s;$('#toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('show'),3500)}
 const notice=s=>$('#playerNotice').textContent=s;
 const fmt=s=>{s=Math.max(0,Math.floor(s||0));let h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=String(s%60).padStart(2,'0');return h?`${h}:${String(m).padStart(2,'0')}:${x}`:`${m}:${x}`};
-const saveQ=()=>{LS.set('queue',state.queue);LS.set('index',state.index)}, savePL=()=>LS.set('playlists',playlists);
+const saveQ=()=>{if(state.cloudPlayback)return;LS.set('queue',state.queue);LS.set('index',state.index)}, savePL=()=>LS.set('playlists',playlists);
 function elem(tag,cl,text){let e=document.createElement(tag);if(cl)e.className=cl;if(text!=null)e.textContent=text;return e}
 function button(text,fn,title){let b=elem('button','',text);b.type='button';if(title)b.title=title;b.onclick=fn;return b}
 function renderTracks(ul,arr,opt={}){ul.replaceChildren();arr.forEach((t,i)=>{let li=elem('li','track'+(opt.active===i?' active':''));if(t.thumb){let img=elem('img');img.src=t.thumb;img.alt='';img.loading='lazy';li.append(img)}else li.append(elem('div','thumb','♫'));let info=button('',()=>opt.play?.(i),'再生');info.className='info';info.append(elem('div','t',t.title),elem('div','s',[t.id,t.len?fmt(t.len):'',t.views!=null?t.views.toLocaleString()+'回':''].filter(Boolean).join(' ・ ')));li.append(info);let acts=elem('div','acts');for(let [label,title,fn] of opt.actions||[])acts.append(button(label,()=>fn(i),title));li.append(acts);ul.append(li)});if(!arr.length)ul.append(elem('li','empty',opt.empty||'曲がありません'))}
@@ -25,7 +25,7 @@ function createPL(){let name=prompt('プレイリスト名')?.trim();if(!name)re
 function pick(t){let d=$('#plDialog'),box=$('#plChoices');box.replaceChildren();let add=id=>{let p=playlists[id];if(p.items.some(x=>x.id===t.id))toast('すでに追加されています');else{p.items.push({...t});savePL();toast('追加しました')}d.close();show(state.view)};for(let [id,p] of Object.entries(playlists))box.append(button(`${p.name}（${p.items.length}）`,()=>add(id)));box.append(button('＋ 新しく作って追加',()=>{let id=createPL();if(id)add(id)}));d.showModal()}
 function renderQ(){renderTracks($('#queuePanel'),state.queue,{active:state.index,play:i=>{resetShuffle(i);load(i)},actions:[['✕','キューから削除',removeQ]]})}
 function resetShuffle(i=state.index){state.remaining=state.queue.map((_,j)=>j).filter(j=>j!==i);state.history=[];state.failed.clear()}
-function playTracks(a,i){if(!a[i])return;state.queue=a.map(t=>({...t}));resetShuffle(i);load(i)}
+function playTracks(a,i,cloudPlayback=false){if(!a[i])return;state.cloudPlayback=cloudPlayback;state.queue=a.map(t=>({...t}));resetShuffle(i);load(i)}
 function addQ(t){state.queue.push({...t});state.remaining.push(state.queue.length-1);saveQ();renderQ();toast('キューに追加しました')}
 function removeQ(i){let old=state.index;state.queue.splice(i,1);if(!state.queue.length)return stop();if(i<old)state.index--;resetShuffle(state.index);if(i===old)return load(Math.min(i,state.queue.length-1));saveQ();renderQ()}
 function post(eventName,data){if(state.pid&&state.ready)$('#player').contentWindow?.postMessage({eventName,...(data===undefined?{}:{data}),playerId:state.pid,sourceConnectorType:1},EMBED)}
