@@ -1,0 +1,30 @@
+name: Nico independent HLS playback
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/nico-hls-playback.yml'
+      - 'diagnostics/nico-hls-playback.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  playback:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify independent HLS audio decode
+        run: |
+          set -euo pipefail
+          command -v ffmpeg >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+          mkdir -p "$RUNNER_TEMP/nico-playback"
+          cp diagnostics/nico-hls-playback.mjs "$RUNNER_TEMP/nico-playback/"
+          cd "$RUNNER_TEMP/nico-playback"
+          npm install --ignore-scripts --no-audit --no-fund --save-exact @kongyo2/niconicojs@0.2.1
+          node nico-hls-playback.mjs
