@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#89BDD3">
+<title>KikikiKu Music | Audio Lab</title>
+<link rel="icon" href="../favicon-v18.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon-v18.png">
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<main>
+<header><img src="../icon-v18-192.png" alt="" width="42" height="42"><div><h1>KikikiKu Music</h1><p>Audio Lab · Test 01</p></div></header>
+<section class="player" aria-label="再生テスト">
+<div class="disc"><img id="cover" src="cover-1.svg" alt="テスト音源のジャケット"></div>
+<div id="number">01 / 03</div>
+<h2 id="title">Blue Morning</h2>
+<p id="status" role="status" aria-live="polite">再生ボタンを押してください</p>
+<audio id="audio" controls playsinline preload="metadata" src="track-1.wav"></audio>
+<div class="controls">
+<button id="prev" type="button" aria-label="前の曲"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14M19 5 8 12l11 7z"/></svg></button>
+<button id="play" type="button" aria-label="再生"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 4 13 8-13 8z"/></svg></button>
+<button id="next" type="button" aria-label="次の曲"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5v14M5 5l11 7-11 7z"/></svg></button>
+</div>
+<label class="loop"><input id="loop" type="checkbox"> 全曲リピート</label>
+<ol id="queue"></ol>
+</section>
+<section class="notes"><h2>テスト方法</h2><p>各曲24秒。最初の曲を再生して、ホーム画面に戻る・別のアプリを開く・画面をロックする、をそれぞれ試してください。曲が終わったあとも次の曲が実際に鳴るか確認してください。</p><p>再生中のロック画面に曲名・ジャケットが表示されるか、曲送りができるかも確認できます。ブラウザの完全終了は対象外です。</p><p>すべて新規作成した合成テスト音源です。ニコニコ・D1・ログインは使用しません。</p></section>
+<details open><summary>端末内の再生ログ</summary><p id="capabilities"></p><p>このログはこのページ内だけに保持され、送信されません。非表示・再表示は記録しますが、OSの画面ロック自体は識別できません。</p><textarea id="log" rows="8" readonly aria-label="再生ログ"></textarea><button id="copy" type="button">ログをコピー</button><span id="copyStatus" role="status"></span></details>
+<a class="back" href="../">本サービスに戻る</a>
+</main>
+<script src="lab.js"></script>
+</body>
+</html>
