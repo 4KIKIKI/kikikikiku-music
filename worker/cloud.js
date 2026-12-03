@@ -1,3 +1,4 @@
+import {mediaRoute} from './media.js';
 import {verifyGoogle} from './google.js';
 import {profileRoute,initProfiles} from './profile.js';
 // Cloud playlist API. Only hashed random credentials are stored.
@@ -51,11 +52,12 @@ export async function cloud(req,env,json){
     if(!env.DB)fail(503,'データベース未接続');
     const db=env.DB, u=new URL(req.url), path=u.pathname, method=req.method;
     const profileResponse=await profileRoute(req,db,u,body,user,tracks,fail,json);if(profileResponse)return profileResponse;
+    const mediaResponse=await mediaRoute(req,db,u,body,user,tracks,fail,json);if(mediaResponse)return mediaResponse;
     if(method==='POST'&&(path==='/api/google'||path==='/api/google/link')){
       const b=await body(req);
       if(typeof b.proof!=='string'||!KEY.test(b.proof))fail(400,'ログインをやり直してください');
       const nonce=await hash(b.proof);
-      let g;try{g=await verifyGoogle(b.credential,nonce)}catch(e){const code=['Invalid token','Invalid header','Invalid issuer','Invalid audience','Invalid time','Invalid nonce','Invalid subject','Invalid signature','Unknown signing key','Google keys unavailable','Invalid claims','Verification runtime error'].includes(e.message)?e.message:'Verification failed';fail(401,'Google認証エラー（'+code+' / API v12）。Googleログインを開き直してください')}
+      let g;try{g=await verifyGoogle(b.credential,nonce)}catch(e){const code=['Invalid token','Invalid header','Invalid issuer','Invalid audience','Invalid time','Invalid nonce','Invalid subject','Invalid signature','Unknown signing key','Google keys unavailable','Invalid claims','Verification runtime error'].includes(e.message)?e.message:'Verification failed';fail(401,'Google認証エラー（'+code+' / API v13）。Googleログインを開き直してください')}
       await initAuth(db);
       const linking=path.endsWith('/link'), old=linking?await user(db,req,true):null;
       await db.prepare('DELETE FROM google_nonces WHERE expires_at<=?').bind(now()).run();
