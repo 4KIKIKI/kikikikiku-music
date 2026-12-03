@@ -2,7 +2,7 @@
 const ALLOWED = new Set(['https://4kikiki.github.io','http://localhost:8766','http://127.0.0.1:8766']);
 import {cloud} from './cloud.js';
 import {googleKeyHealth} from './google.js';
-const BUILD='v10';
+const BUILD='v11';
 export default {
   async fetch(req, env) {
     const u=new URL(req.url), origin=req.headers.get('Origin');
@@ -11,7 +11,7 @@ export default {
     const json=(o,status)=>new Response(JSON.stringify(o),{status,headers:cors});
     if(origin&&!ALLOWED.has(origin))return json({meta:{status:403}},403);
     if(req.method==='OPTIONS')return new Response(null,{status:204,headers:cors});
-    if(req.method==='GET'&&u.pathname==='/version')return json({version:BUILD,auth:'jose',service:'KIkikiKU Music'},200);
+    if(req.method==='GET'&&u.pathname==='/version')return json({version:BUILD,auth:'jose',service:'KikikiKu Music'},200);
     if(req.method==='GET'&&u.pathname==='/health') {
       try {
         if(!env.DB) return json({status:'error',database:'not_bound'},503);
