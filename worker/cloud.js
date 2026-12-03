@@ -55,7 +55,7 @@ export async function cloud(req,env,json){
       const b=await body(req);
       if(typeof b.proof!=='string'||!KEY.test(b.proof))fail(400,'ログインをやり直してください');
       const nonce=await hash(b.proof);
-      let g;try{g=await verifyGoogle(b.credential,nonce)}catch(e){const code=['Invalid token','Invalid header','Invalid issuer','Invalid audience','Invalid time','Invalid nonce','Invalid subject','Invalid signature','Unknown signing key','Google keys unavailable','Invalid claims','Verification runtime error'].includes(e.message)?e.message:'Verification failed';fail(401,'Google認証エラー（'+code+' / API v11）。Googleログインを開き直してください')}
+      let g;try{g=await verifyGoogle(b.credential,nonce)}catch(e){const code=['Invalid token','Invalid header','Invalid issuer','Invalid audience','Invalid time','Invalid nonce','Invalid subject','Invalid signature','Unknown signing key','Google keys unavailable','Invalid claims','Verification runtime error'].includes(e.message)?e.message:'Verification failed';fail(401,'Google認証エラー（'+code+' / API v12）。Googleログインを開き直してください')}
       await initAuth(db);
       const linking=path.endsWith('/link'), old=linking?await user(db,req,true):null;
       await db.prepare('DELETE FROM google_nonces WHERE expires_at<=?').bind(now()).run();

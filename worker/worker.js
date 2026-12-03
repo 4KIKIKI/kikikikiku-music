@@ -2,7 +2,7 @@
 const ALLOWED = new Set(['https://4kikiki.github.io','http://localhost:8766','http://127.0.0.1:8766']);
 import {cloud} from './cloud.js';
 import {googleKeyHealth} from './google.js';
-const BUILD='v11';
+const BUILD='v12';
 export default {
   async fetch(req, env) {
     const u=new URL(req.url), origin=req.headers.get('Origin');

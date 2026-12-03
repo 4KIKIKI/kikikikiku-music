@@ -356,13 +356,13 @@ dialog::backdrop{background:rgba(41,75,89,.22)}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.side li:focus-visible{outline:2px solid #294B59;outline-offset:3px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
-/* v11: DotGothic16, white typography and deep blue-gray playback controls. */
+/* White typography and deep blue-gray playback controls. */
 :root{
  --text:#FFFFFF;--text-strong:#FFFFFF;--sub:#FFFFFF;
  --accent:#294B59;--control:#294B59;
 }
 html,body,button,input,select,textarea,dialog,.btnlike{
- font-family:"DotGothic16",sans-serif;font-weight:400;font-style:normal;
+ font-family:"Zen Maru Gothic",sans-serif;font-weight:400;font-style:normal;
 }
 body,button,.btnlike,input:not([type=range]),select,textarea,dialog,
 .side li,.side li.active,.side li:hover,.track,.track.active,.track:hover,
@@ -401,3 +401,19 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
 .volume-fill-wrap{width:110px;flex:none}
 @media(max-width:900px){.volume-fill-wrap{display:none}}
 #toast{color:#FFFFFF}
+
+/* v12: rounded sans-serif, relaxed tracking; use Light through Bold only. */
+html,body,button,input,select,textarea,dialog,.btnlike,#lyrics{
+ font-family:"Zen Maru Gothic","Noto Sans JP",sans-serif;
+ font-style:normal;font-weight:400;letter-spacing:.065em;
+}
+body{line-height:1.65}
+.top h1{font-weight:700;letter-spacing:.075em}
+h2,h3,h4,#nowTitle{font-weight:700;letter-spacing:.075em}
+#barTitle,.track .t,button,.btnlike,.primary,.side li.active{font-weight:500;letter-spacing:.06em}
+#lyrics,.empty{font-weight:300;letter-spacing:.075em;line-height:1.95}
+.note,.track .s,#time,.chk{font-weight:400;letter-spacing:.055em}
+#cloudStatus,strong,b{font-weight:700}
+input::placeholder{font-weight:400;letter-spacing:.065em}
+select option{font-weight:400}
+#playBtn,#prevBtn,#nextBtn{letter-spacing:0}
