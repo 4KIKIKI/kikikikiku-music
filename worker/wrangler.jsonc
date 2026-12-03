@@ -3,5 +3,13 @@
   "main": "worker.js",
   "compatibility_date": "2026-11-01",
   "workers_dev": true,
-  "preview_urls": false
+  "preview_urls": false,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "kikikikiku-music-db",
+      "database_id": "e74ad8be-6077-4741-bfbe-60cf37d8b84a",
+      "migrations_dir": "migrations"
+    }
+  ]
 }
