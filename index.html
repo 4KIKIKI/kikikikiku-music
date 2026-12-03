@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#89BDD3">
 <title>KikikiKu Music</title>
-<link rel="manifest" href="manifest.webmanifest?v=18">
+<link rel="manifest" href="manifest.webmanifest?v=19">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-v18.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-v18-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon-v18.png">
@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@300;400;500;700&amp;display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=18">
+<link rel="stylesheet" href="style.css?v=19">
 </head>
 <body>
 <header class="top">
@@ -28,11 +28,11 @@
 </header>
 <section id="homePage" aria-label="ホーム"><div class="home-intro"><h2>ホーム</h2><button id="homeRefresh">更新</button></div><div id="homeSections"><p class="note">ホームを読み込み中…</p></div></section>
 <main class="player-home">
- <div class="player-core"><div class="player-top"><button id="minimizeBtn" class="icon-btn" aria-label="再生画面を閉じる"></button></div>
-  <div id="stage" class="stage audio">
+ <div class="player-core"><div class="player-top"><button id="minimizeBtn" class="icon-btn" aria-label="再生画面を最小化"></button></div>
+  <div class="stage-slot"><div id="stage" class="stage audio">
    <div id="placeholder">♫</div><img id="artwork" alt="" hidden>
    <div id="frameWrap" hidden><iframe id="player" title="ニコニコ動画プレイヤー" allow="autoplay; fullscreen" allowfullscreen></iframe></div>
-  </div>
+  </div></div>
   <div class="song-heading"><div id="nowTitle">未再生</div><button id="heartBtn" class="icon-btn" aria-label="曲をお気に入りに追加"></button></div>
   <div id="playerNotice" class="note" role="status">曲を選ぶと再生できます。</div>
   <div class="seekrow"><input type="range" id="seek" min="0" max="1000" value="0" aria-label="再生位置"></div>
@@ -102,7 +102,7 @@
   <div class="sheet-head"><h3>設定</h3><button data-close class="icon-btn close-icon" aria-label="閉じる">×</button></div>
   <button id="settingsProfile">アカウント・プロフィール</button>
   <p class="note">ログイン状態はこのブラウザに保存されます。</p>
-  <p class="note">KikikiKu Music · Ver.18</p>
+  <p class="note">KikikiKu Music · Ver.19</p>
   <div hidden><button id="exportBtn">書き出し</button><input type="file" id="importInput" accept="application/json" hidden></div>
 </dialog>
 
@@ -115,9 +115,9 @@
   <div id="cloudContent"></div>
 
 </dialog>
-<script src="app.js?v=18"></script>
-<script src="ui.js?v=18"></script>
-<script src="workspace.js?v=18"></script>
-<script src="cloud.js?v=18"></script>
+<script src="app.js?v=19"></script>
+<script src="ui.js?v=19"></script>
+<script src="workspace.js?v=19"></script>
+<script src="cloud.js?v=19"></script>
 </body>
 </html>

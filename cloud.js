@@ -61,6 +61,7 @@ function loadGoogle(){
  return googleLoad;
 }
 async function googleButton(parent,name,linking=false){
+ if(navigator.userAgent.includes('KikikiKuNative/')){parent.replaceChildren(elem('p','note','iOS試作版ではGoogleログインは準備中です。再生・検索はログインなしでテストできます。'));return}
  const generation=++googleRender;
  const bytes=crypto.getRandomValues(new Uint8Array(32));
  const hex=a=>Array.from(new Uint8Array(a),b=>b.toString(16).padStart(2,'0')).join('');
