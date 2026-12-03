@@ -1,0 +1,4 @@
+CREATE TABLE IF NOT EXISTS profiles (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, avatar TEXT NOT NULL DEFAULT '', privacy_json TEXT NOT NULL DEFAULT '{}', history_enabled INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS listening_events (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, event_id TEXT NOT NULL, video_id TEXT NOT NULL, track_json TEXT NOT NULL, playlist_id TEXT, local_name TEXT, played_at INTEGER NOT NULL DEFAULT (unixepoch()), PRIMARY KEY(user_id,event_id));
+CREATE INDEX IF NOT EXISTS listening_time_idx ON listening_events(user_id,played_at DESC);
+CREATE TABLE IF NOT EXISTS favorites (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, playlist_id TEXT NOT NULL REFERENCES playlists(id) ON DELETE CASCADE, created_at INTEGER NOT NULL DEFAULT (unixepoch()), PRIMARY KEY(user_id,playlist_id));

@@ -27,7 +27,11 @@ export async function verifyGoogle(token,nonce){
  const parts=token.split('.');if(parts.length!==3)throw Error('Invalid token');
  const [h,p,s]=parts,header=parse(h),claims=parse(p),now=Math.floor(Date.now()/1000);
  if(header.alg!=='RS256'||typeof header.kid!=='string'||header.kid.length>200||header.crit)throw Error('Invalid header');
- if(!['accounts.google.com','https://accounts.google.com'].includes(claims.iss)||claims.aud!==GOOGLE_CLIENT_ID||(claims.azp&&claims.azp!==GOOGLE_CLIENT_ID)||!Number.isFinite(claims.exp)||claims.exp<=now||!Number.isFinite(claims.iat)||claims.iat>now+60||claims.iat<now-3600||claims.nonce!==nonce||typeof claims.sub!=='string'||!/^[0-9]{1,255}$/.test(claims.sub))throw Error('Invalid claims');
+ if(!['accounts.google.com','https://accounts.google.com'].includes(claims.iss))throw Error('Invalid issuer');
+ if(claims.aud!==GOOGLE_CLIENT_ID||(claims.azp&&claims.azp!==GOOGLE_CLIENT_ID))throw Error('Invalid audience');
+ if(!Number.isFinite(claims.exp)||claims.exp<=now||!Number.isFinite(claims.iat)||claims.iat>now+60||claims.iat<now-3600)throw Error('Invalid time');
+ if(claims.nonce!==nonce)throw Error('Invalid nonce');
+ if(typeof claims.sub!=='string'||!claims.sub.length||claims.sub.length>255)throw Error('Invalid subject');
  const key=await getKey(header.kid);
  if(!await crypto.subtle.verify('RSASSA-PKCS1-v1_5',key,decode(s),new TextEncoder().encode(h+'.'+p)))throw Error('Invalid signature');
  return {sub:claims.sub,exp:claims.exp};

@@ -1,4 +1,5 @@
 import {verifyGoogle} from './google.js';
+import {profileRoute,initProfiles} from './profile.js';
 // Cloud playlist API. Only hashed random credentials are stored.
 const ID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const KEY=/^[0-9a-f]{64}$/;
@@ -43,17 +44,18 @@ function playlistInput(b){
   return {name:str(b.name,200,1),description:str(b.description??'',1000),visibility,items:tracks(b.items)};
 }
 const fields='p.id,p.owner_id,p.name,p.description,p.visibility,p.tracks_json,p.created_at,p.updated_at,u.display_name';
-function view(p,u,detail=false){const {id,name,description,visibility,created_at,updated_at,display_name}=p;const items=detail?JSON.parse(p.tracks_json):undefined;return {id,name,description,visibility,created_at,updated_at,creator:display_name,isOwner:!!u&&u.id===p.owner_id,...(detail?{items}:{count:p.count})}}
+function view(p,u,detail=false){const {id,name,description,visibility,created_at,updated_at,display_name}=p;const items=detail?JSON.parse(p.tracks_json):undefined;return {id,name,description,visibility,created_at,updated_at,creator:display_name,creatorId:p.owner_id,isOwner:!!u&&u.id===p.owner_id,...(detail?{items}:{count:p.count})}}
 async function owned(db,id,u){const p=await db.prepare('SELECT '+fields+' FROM playlists p JOIN users u ON p.owner_id=u.id WHERE p.id=? AND p.owner_id=?').bind(id,u.id).first();if(!p)fail(404,'プレイリストが見つかりません');return p}
 export async function cloud(req,env,json){
   try{
     if(!env.DB)fail(503,'データベース未接続');
     const db=env.DB, u=new URL(req.url), path=u.pathname, method=req.method;
+    const profileResponse=await profileRoute(req,db,u,body,user,tracks,fail,json);if(profileResponse)return profileResponse;
     if(method==='POST'&&(path==='/api/google'||path==='/api/google/link')){
       const b=await body(req);
       if(typeof b.proof!=='string'||!KEY.test(b.proof))fail(400,'ログインをやり直してください');
       const nonce=await hash(b.proof);
-      let g;try{g=await verifyGoogle(b.credential,nonce)}catch{fail(401,'Googleの認証を確認できません。もう一度ログインしてください')}
+      let g;try{g=await verifyGoogle(b.credential,nonce)}catch(e){const code=['Invalid token','Invalid header','Invalid issuer','Invalid audience','Invalid time','Invalid nonce','Invalid subject','Invalid signature','Unknown signing key','Google keys unavailable'].includes(e.message)?e.message:'Verification failed';fail(401,'Google認証エラー（'+code+'）。Googleログインを開き直してください')}
       await initAuth(db);
       const linking=path.endsWith('/link'), old=linking?await user(db,req,true):null;
       await db.prepare('DELETE FROM google_nonces WHERE expires_at<=?').bind(now()).run();
