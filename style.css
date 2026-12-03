@@ -417,3 +417,55 @@ h2,h3,h4,#nowTitle{font-weight:700;letter-spacing:.075em}
 input::placeholder{font-weight:400;letter-spacing:.065em}
 select option{font-weight:400}
 #playBtn,#prevBtn,#nextBtn{letter-spacing:0}
+
+/* v13: now-playing-first interface */
+body{padding:clamp(10px,2vw,24px);gap:0;min-height:100dvh;height:auto;overflow:auto}
+.top{padding:8px 14px;min-height:56px;border-radius:24px;gap:10px;flex-wrap:nowrap}
+.top h1{font-size:clamp(16px,2.3vw,24px);margin-right:auto}
+.header-actions{display:flex;align-items:center;gap:clamp(4px,1vw,14px)}
+.icon-btn{display:inline-grid;place-items:center;flex:none;width:42px;height:42px;padding:0;border-radius:50%;color:var(--control);text-shadow:none;text-decoration:none;box-shadow:none;border:0;background:transparent}
+.icon-btn svg,.cover-tile svg{width:23px;height:23px;display:block}
+.icon-btn:hover{box-shadow:var(--raised)}
+.icon-btn.on,.icon-btn[aria-pressed=true]{color:#fff;box-shadow:var(--recessed)}
+.avatar-btn{overflow:hidden;box-shadow:var(--raised)}
+.avatar-btn img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.player-home{flex:1;display:grid;place-items:center;padding:clamp(24px,4vh,50px) 8px}
+.player-core{width:min(100%,490px);display:flex;flex-direction:column;gap:12px}
+.player-core .stage{width:min(100%,420px);align-self:center;aspect-ratio:1;border-radius:50%;padding:0;box-shadow:var(--raised);overflow:hidden}
+.player-core .stage.audio #artwork{inset:14%;width:72%;height:72%;border-radius:50%;object-fit:cover;z-index:1}
+.player-core .stage.audio:before{content:"";position:absolute;inset:5%;background:#294B59;border-radius:50%;box-shadow:var(--recessed)}
+.player-core .stage #placeholder{z-index:2;border-radius:50%;background:#89BDD3}
+.player-core .stage:has(#artwork:not([hidden])) #placeholder{display:none}
+.player-core .stage.audio #frameWrap{z-index:3;right:3%;bottom:4%;width:32%;border-radius:10px}
+.player-core .stage.video{border-radius:20px;aspect-ratio:16/9}
+.player-core .stage.video #frameWrap{z-index:5}
+.song-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:8px}
+#nowTitle{font-size:clamp(18px,2.7vw,25px);line-height:1.45;overflow-wrap:anywhere}
+#playerNotice{min-height:1.3em;text-align:left}
+#time{text-align:right;font-variant-numeric:tabular-nums}
+.ctrl{justify-content:space-between;gap:8px;flex-wrap:nowrap}
+.ctrl .icon-btn{width:48px;height:48px;min-width:0;padding:0}
+.ctrl #playBtn{width:76px;height:76px;box-shadow:var(--raised);border:0}
+.ctrl #playBtn svg{width:36px;height:36px}
+.player-tools{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+.player-tools .volume-fill-wrap{width:75px}
+#heartBtn.on{color:#F1F2F2}
+dialog.sheet,#cloudDialog,#plDialog,#settings{width:min(680px,94vw);max-height:88dvh;overflow:auto;padding:18px 24px 24px}
+dialog.wide{width:min(860px,94vw)}
+.sheet-head{position:sticky;top:-18px;z-index:6;display:flex;align-items:center;justify-content:space-between;gap:10px;background:#89BDD3;padding:10px 0;margin-bottom:10px}
+.sheet-head h2,.sheet-head h3{margin:0}
+.close-icon{font-size:28px;line-height:1}
+#searchForm{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+#searchInput{min-width:0;flex:1 1 100%}
+#searchDialog #trackList{margin-top:10px}
+.name-row{display:flex;align-items:center;gap:8px}.name-row input{flex:1;min-width:0}
+.crop-canvas{display:block;width:min(100%,360px);height:auto;margin:0 auto 18px;touch-action:none;cursor:grab;border-radius:10px}
+.crop-dialog input[type=range]{display:block;width:min(100%,360px);margin:10px auto}
+.cover-tile{display:grid;place-items:center;overflow:hidden;width:72px;height:72px;flex:none;border-radius:14px;color:#294B59}
+.cover-tile img{width:100%;height:100%;object-fit:cover}
+.library-row{display:flex;align-items:center;gap:12px;margin:12px 0}
+.library-row button{white-space:normal;text-align:left}
+#cloudContent hr{border:0;border-top:1px solid rgba(241,242,242,.35);margin:22px 0}
+.profile-heading{display:flex;align-items:center;gap:16px;margin:14px 0}
+.profile-heading h3{font-size:24px;overflow-wrap:anywhere}
+@media(max-width:600px){body{padding:9px}.top{padding:7px;gap:5px}.top h1{font-size:15px;letter-spacing:.02em}.header-actions{gap:1px}.header-actions .icon-btn{width:32px;height:36px}.header-actions svg{width:19px;height:19px}.player-home{padding:26px 10px}.player-core .stage{width:min(100%,340px)}.player-core{gap:10px}.ctrl .icon-btn{width:42px;height:42px}.ctrl #playBtn{width:65px;height:65px}dialog.sheet,#cloudDialog,#plDialog,#settings{padding:12px 15px 20px}.sheet-head{top:-12px}.player-tools .volume-fill-wrap{display:none}}

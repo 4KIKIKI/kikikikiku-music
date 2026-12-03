@@ -11,12 +11,49 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@300;400;500;700&amp;display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=13">
 </head>
 <body>
 <header class="top">
-  <h1><span>♫</span> KikikiKu Music</h1>
-  <form id="searchForm">
+ <h1>KikikiKu Music</h1>
+ <div class="header-actions">
+  <button id="searchToggle" class="icon-btn" aria-label="曲を検索"></button>
+  <button id="libraryBtn" class="icon-btn" aria-label="ライブラリ"></button>
+  <button id="cloudBtn" class="icon-btn" aria-label="みんなのプレイリスト"></button>
+  <button id="profileBtn" class="icon-btn avatar-btn" aria-label="プロフィール"></button>
+  <button id="settingsBtn" class="icon-btn" aria-label="設定"></button>
+ </div>
+</header>
+<main class="player-home">
+ <div class="player-core">
+  <div id="stage" class="stage audio">
+   <div id="placeholder">♫</div><img id="artwork" alt="" hidden>
+   <div id="frameWrap" hidden><iframe id="player" title="ニコニコ動画プレイヤー" allow="autoplay; fullscreen" allowfullscreen></iframe></div>
+  </div>
+  <div class="song-heading"><div id="nowTitle">未再生</div><button id="heartBtn" class="icon-btn" aria-label="曲をお気に入りに追加"></button></div>
+  <div id="playerNotice" class="note" role="status">曲を選ぶと再生できます。</div>
+  <div class="seekrow"><input type="range" id="seek" min="0" max="1000" value="0" aria-label="再生位置"></div>
+  <div id="time">0:00 / 0:00</div><div id="barTitle" hidden></div>
+  <div class="ctrl">
+   <button id="shuffleBtn" class="icon-btn" aria-label="シャッフル"></button>
+   <button id="prevBtn" class="icon-btn" aria-label="前の曲"></button>
+   <button id="playBtn" class="icon-btn" aria-label="再生・一時停止"></button>
+   <button id="nextBtn" class="icon-btn" aria-label="次の曲"></button>
+   <button id="repeatBtn" class="icon-btn" aria-label="リピート"></button>
+  </div>
+  <div class="player-tools">
+   <button id="addCurrent" class="icon-btn" aria-label="プレイリストに追加"></button>
+   <button id="lyricsOpen" class="icon-btn" aria-label="歌詞・動画説明文"></button>
+   <button id="queueOpen" class="icon-btn" aria-label="再生キュー"></button>
+   <button id="modeBtn" class="icon-btn" aria-label="動画表示切替"></button>
+   <a id="nowLink" class="icon-btn" target="_blank" rel="noopener" aria-label="ニコニコで開く" hidden></a>
+   <input type="range" id="volume" min="0" max="100" aria-label="音量">
+  </div>
+ </div>
+</main>
+<dialog id="searchDialog" class="sheet wide">
+ <div class="sheet-head"><h2 id="listTitle">検索結果</h2><button data-close class="icon-btn close-icon" aria-label="閉じる">×</button></div>
+   <form id="searchForm">
     <input id="searchInput" placeholder="キーワード / 動画URL / sm番号" autocomplete="off" required>
     <select id="searchSort" aria-label="並び順">
       <option value="-viewCounter">再生数順</option>
@@ -28,44 +65,15 @@
     <label class="chk"><input type="checkbox" id="musicOnly">音楽のみ</label>
     <button class="primary">検索</button>
   </form>
-  <button id="profileBtn">Googleログイン</button>
-  <button id="settingsBtn">⚙ 設定</button>
-</header>
 
-<div class="layout">
-  <nav class="side">
-    <h2>ライブラリ</h2>
-    <ul id="playlistList"></ul>
-    <button id="newPlaylistBtn">＋ 新規プレイリスト</button>
-    <div class="row"><button id="cloudBtn">☁ みんなのプレイリスト</button></div>
-  </nav>
-
-  <main class="main">
-    <h2 id="listTitle">検索結果</h2>
-    <div id="listActions"></div>
-    <ul id="trackList" class="tracks"></ul>
-  </main>
-
-  <aside class="now">
-    <div id="stage" class="stage audio">
-      <div id="placeholder">♫</div>
-      <img id="artwork" alt="" hidden>
-      <div id="frameWrap" hidden>
-        <iframe id="player" title="ニコニコ動画プレイヤー" allow="autoplay; fullscreen" allowfullscreen></iframe>
-      </div>
-    </div>
-    <div class="now-meta">
-      <div id="nowTitle">未再生</div>
-      <a id="nowLink" target="_blank" rel="noopener" hidden>ニコニコで開く ↗</a>
-    </div>
-    <div id="playerNotice" class="note" role="status">曲を選ぶと再生できます。</div>
-
-    <div class="tabs">
-      <button data-tab="lyrics" class="active">歌詞</button>
-      <button data-tab="queue">再生キュー</button>
-    </div>
-
-    <div id="lyricsPanel" class="panel">
+ <div id="searchTarget" class="note"></div>
+ <div id="listActions"></div><ul id="trackList" class="tracks"></ul>
+</dialog>
+<div hidden><ul id="playlistList"></ul><button id="newPlaylistBtn"></button></div>
+<dialog id="infoDialog" class="sheet">
+ <div class="sheet-head"><h2>歌詞・再生キュー</h2><button data-close class="icon-btn close-icon" aria-label="閉じる">×</button></div>
+ <div class="tabs"><button data-tab="lyrics">歌詞・説明文</button><button data-tab="queue">再生キュー</button></div>
+     <div id="lyricsPanel" class="panel">
       <div class="lyrics-src">
         <button data-src="desc" class="active">説明文</button>
         <button data-src="vocadb">VocaDB</button>
@@ -75,36 +83,16 @@
     </div>
 
     <ul id="queuePanel" class="panel tracks hidden"></ul>
-  </aside>
-</div>
 
-<footer class="bar">
-  <div class="ctrl">
-    <button id="shuffleBtn" title="シャッフル">シャッフル</button>
-    <button id="prevBtn" title="前へ">⏮</button>
-    <button id="playBtn" title="再生/一時停止">▶</button>
-    <button id="nextBtn" title="次へ">⏭</button>
-    <button id="repeatBtn">リピート:オフ</button>
-  </div>
-  <div class="seekwrap">
-    <div id="barTitle">曲を選択してください</div>
-    <div class="seekrow">
-      <input type="range" id="seek" min="0" max="1000" value="0" aria-label="再生位置">
-      <span id="time">0:00 / 0:00</span>
-    </div>
-  </div>
-  <input type="range" id="volume" min="0" max="100" aria-label="音量">
-  <button id="modeBtn">動画を表示</button>
-</footer>
-
+</dialog>
 <dialog id="plDialog">
-  <h3>プレイリストに追加</h3>
+  <div class="sheet-head"><h3>プレイリストに追加</h3><button data-close class="icon-btn close-icon" aria-label="閉じる">×</button></div>
   <div id="plChoices"></div>
   <button data-close>閉じる</button>
 </dialog>
 
 <dialog id="settings">
-  <h3>設定</h3>
+  <div class="sheet-head"><h3>設定</h3><button data-close class="icon-btn close-icon" aria-label="閉じる">×</button></div>
   <label>検索用プロキシURL<br>
     <input id="proxyInput" placeholder="https://xxxx.workers.dev" style="width:100%">
   </label>
@@ -122,14 +110,15 @@
 
 <div id="toast" role="status"></div>
 <dialog id="cloudDialog" style="width:min(680px,94vw);max-height:85dvh;overflow:auto">
-  <h3>クラウドプレイリスト</h3>
+  <div class="sheet-head"><h3 id="cloudHeading">みんなのプレイリスト</h3><button id="cloudClose" class="icon-btn close-icon" aria-label="閉じる">×</button></div>
   <div id="cloudAccount" class="note"></div>
   <div class="row" id="cloudNav"></div>
   <p id="cloudStatus" class="note" role="status"></p>
   <div id="cloudContent"></div>
-  <div class="row end"><button id="cloudClose" type="button">閉じる</button></div>
+
 </dialog>
-<script src="app.js?v=12"></script>
-<script src="cloud.js?v=12"></script>
+<script src="app.js?v=13"></script>
+<script src="ui.js?v=13"></script>
+<script src="cloud.js?v=13"></script>
 </body>
 </html>
