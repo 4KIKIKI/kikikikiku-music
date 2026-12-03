@@ -6,8 +6,9 @@ let token=null,account=null,pendingKey=null,busy=false,publicQuery='',publicOffs
 const GOOGLE_CLIENT_ID="49773681491-gt631hitina0d5fbqt8cmnmqtqbv9l4f.apps.googleusercontent.com";
 let googleLoad=null,googleRender=0,historyEnabled=false,restorePromise=null;
 const SESSION_KEY='kikikikiku.cloud.session';
-function remember(){try{sessionStorage.setItem(SESSION_KEY,token)}catch{}}
-function forget(){try{sessionStorage.removeItem(SESSION_KEY)}catch{}}
+function remember(){try{localStorage.setItem(SESSION_KEY,token)}catch{}try{sessionStorage.setItem(SESSION_KEY,token)}catch{}}
+function forget(){try{localStorage.removeItem(SESSION_KEY)}catch{}try{sessionStorage.removeItem(SESSION_KEY)}catch{}}
+function storedSession(){let saved=null;try{saved=localStorage.getItem(SESSION_KEY)}catch{}if(!saved)try{saved=sessionStorage.getItem(SESSION_KEY)}catch{}return saved}
 const visibilityLabel={private:'非公開',public:'公開',unlisted:'限定公開'};
 const message=s=>{status.textContent=s||''};
 function field(label,type='text',value='',max=200){let box=elem('label');box.style.display='block';box.style.margin='8px 0';box.append(elem('div','note',label));let input=elem(type==='textarea'?'textarea':'input');if(type!=='textarea')input.type=type;input.value=value;input.maxLength=max;input.style.width='100%';box.append(input);content.append(box);return input}
@@ -30,7 +31,7 @@ async function api(path,method='GET',data,quiet=false){
  const headers={};if(token)headers.Authorization='Bearer '+token;if(data!==undefined)headers['Content-Type']='application/json';
  const requestToken=token;const response=await fetch(DEFAULT_PROXY+path,{method,headers,body:data===undefined?undefined:JSON.stringify(data),cache:'no-store',credentials:'omit'});
  let j;try{j=await response.json()}catch{throw Error('共有サーバーに接続できません')}
- if(!response.ok){if(response.status===401&&token&&token===requestToken&&!path.startsWith('/api/google')&&!quiet){throw Error('ログインの有効期限が切れました。編集中の内容は保持しています。')}throw Error(j.error||'共有機能に接続できません（'+response.status+'）')}return j
+ if(!response.ok){if(response.status===401&&token&&token===requestToken&&!path.startsWith('/api/google')&&!quiet){throw Object.assign(Error('ログインの有効期限が切れました。編集中の内容は保持しています。'),{status:401})}throw Object.assign(Error(j.error||'共有機能に接続できません（'+response.status+'）'),{status:response.status})}return j
 }
 async function run(fn){
  if(busy)return;if(pendingKey){message('ログインキーを保存してから進んでください');return}busy=true;message('');
@@ -42,9 +43,14 @@ function close(){if(isEditing()&&!confirm('編集中の内容を閉じますか�
 $('#cloudBtn').onclick=open;$('#cloudClose').onclick=close;dlg.addEventListener('cancel',e=>{e.preventDefault();close()});
 async function restore(){
  if(account)return;if(restorePromise)return restorePromise;
- restorePromise=(async()=>{let saved;try{saved=sessionStorage.getItem(SESSION_KEY)}catch{}
+ restorePromise=(async()=>{const saved=storedSession();
  if(!saved||!/^[0-9a-f]{64}$/.test(saved))return;
- token=saved;try{account=(await api('/api/me')).user;try{const p=await api('/api/profile/me');historyEnabled=!!p.historyEnabled;avatar=p.avatar||''}catch{historyEnabled=false}}catch{token=null;account=null;forget()}
+ token=saved;try{account=(await api('/api/me','GET',undefined,true)).user;remember();
+ // Renew only on restore; server updates expiration only when close to expiry.
+ api('/api/session/renew','POST',undefined,true).catch(()=>{});
+ try{const p=await api('/api/profile/me','GET',undefined,true);historyEnabled=!!p.historyEnabled;avatar=p.avatar||''}catch{historyEnabled=false}}
+ catch(e){token=null;account=null;if(e.status===401)forget()}
+
  })();try{await restorePromise}finally{restorePromise=null}
 }
 function loadGoogle(){
@@ -290,16 +296,32 @@ async function localDetail(id,editing=false){
  fixedSave(()=>{if(!name.value.trim())throw Error('名前を入力してください');p.name=name.value.trim();p.items=draft;p.cover=getCover();savePL();return localDetail(id)});
  action('削除',()=>{if(confirm('このプレイリストを削除しますか？')){delete playlists[id];savePL();return library()}});
 }
-async function library(){
- heading('ライブラリ');content.replaceChildren();action('＋ 新規プレイリスト',()=>createList());
- content.append(elem('h4','','お気に入りの曲'));
- if(account){await loadLikes();}else likedTracks=cleanList(LS.get('likedTracks',[]));
- const liked=elem('ul','tracks');content.append(liked);renderTracks(liked,likedTracks,{play:i=>{playTracks(likedTracks,i,!!account);expandMusic()},actions:[['×','お気に入り解除',i=>run(async()=>{await toggleLike(likedTracks[i],false);await library()})]]});
- content.append(elem('h4','','自分のプレイリスト'));
- if(account){const mine=await api('/api/mine');for(const p of mine.items)await summaryTile(p)}
- for(const [id,p] of Object.entries(playlists)){const row=elem('div','library-row');row.append(coverTile(p.cover,p.items));action(p.name+'（端末内・'+p.items.length+'曲）',()=>localDetail(id),row);content.append(row)}
- if(account){action('端末のリストをクラウドに保存',saveForm);content.append(elem('h4','','お気に入りのプレイリスト'));const p=await api('/api/profile/me');for(const x of p.sections.favorites||[])await summaryTile(x)}
- else action('Googleログインで端末間同期',loginForm);
+async function library(tab='menu'){
+ heading('ライブラリ');content.replaceChildren();
+ const options=[['likes','お気に入りの曲','heart'],['own','自分のプレイリスト','cassette'],['favorites','お気に入りのプレイリスト','liked']];
+ const tabs=elem('div','library-tabs');content.append(tabs);
+ for(const [key,label,icon] of options){
+  const btn=button('',()=>run(()=>library(key)));btn.className='library-tab';btn.setAttribute('aria-pressed',String(tab===key));const mark=elem('span','library-tab-icon');musicIcon(mark,icon);btn.append(mark,elem('span','',label));tabs.append(btn);
+ }
+ if(tab==='menu'){content.append(elem('p','note','表示する項目を選択してください。'));return}
+ const selected=options.find(x=>x[0]===tab);content.append(elem('h4','',selected[1]));
+ if(tab==='likes'){
+  if(account)await loadLikes();else likedTracks=cleanList(LS.get('likedTracks',[]));
+  const liked=elem('ul','tracks');content.append(liked);
+  renderTracks(liked,likedTracks,{play:i=>{playTracks(likedTracks,i,!!account);expandMusic()},actions:[['×','お気に入り解除',i=>run(async()=>{await toggleLike(likedTracks[i],false);await library('likes')})]],empty:'お気に入りの曲はまだありません。'});return;
+ }
+ if(tab==='own'){
+  action('＋ 新規プレイリスト',()=>createList());
+  let count=0;if(account){const mine=await api('/api/mine');for(const p of mine.items){await summaryTile(p);count++}}
+  for(const [id,p] of Object.entries(playlists)){const row=elem('div','library-row');row.append(coverTile(p.cover,p.items));action(p.name+'（端末内・'+p.items.length+'曲）',()=>localDetail(id),row);content.append(row);count++}
+  if(!count)content.append(elem('p','note','プレイリストはまだありません。'));
+  if(account&&Object.keys(playlists).length)action('端末のリストをクラウドに保存',saveForm);
+  return;
+ }
+ if(!account){action('Googleログイン',loginForm);return}
+ const p=await api('/api/profile/me'),items=p.sections.favorites||[];
+ if(!items.length)content.append(elem('p','note','お気に入りのプレイリストはまだありません。'));
+ for(const x of items)await summaryTile(x);
 }
 async function summaryTile(p){
  const row=elem('div','library-row');let cover='',items=[{id:p.id}];try{cover=(await api('/api/covers/'+p.id)).cover;if(!cover)items=(await api('/api/playlists/'+p.id)).items||items}catch{}

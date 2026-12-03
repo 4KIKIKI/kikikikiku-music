@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@300;400;500;700&amp;display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=16">
+<link rel="stylesheet" href="style.css?v=17">
 </head>
 <body>
 <header class="top">
@@ -98,19 +98,10 @@
 
 <dialog id="settings">
   <div class="sheet-head"><h3>設定</h3><button data-close class="icon-btn close-icon" aria-label="閉じる">×</button></div>
-  <label>検索用プロキシURL<br>
-    <input id="proxyInput" placeholder="https://xxxx.workers.dev" style="width:100%">
-  </label>
-  <p class="note">検索用サーバーは設定済みです。通常は変更不要です。<br>空欄に戻すと標準の検索サーバーを使用します。</p>
-  <p class="note">プレイリストのバックアップ／端末間の移行</p>
-  <div class="row">
-    <button id="exportBtn">書き出し</button>
-    <label class="btnlike">読み込み<input type="file" id="importInput" accept="application/json" hidden></label>
-  </div>
-  <div class="row end">
-    <button id="saveSettings" class="primary">保存</button>
-    <button data-close>閉じる</button>
-  </div>
+  <button id="settingsProfile">アカウント・プロフィール</button>
+  <p class="note">ログイン状態はこのブラウザに保存されます。</p>
+  <p class="note">KikikiKu Music · Ver.17</p>
+  <div hidden><button id="exportBtn">書き出し</button><input type="file" id="importInput" accept="application/json" hidden></div>
 </dialog>
 
 <div id="toast" role="status"></div>
@@ -122,9 +113,9 @@
   <div id="cloudContent"></div>
 
 </dialog>
-<script src="app.js?v=16"></script>
-<script src="ui.js?v=16"></script>
-<script src="workspace.js?v=16"></script>
-<script src="cloud.js?v=16"></script>
+<script src="app.js?v=17"></script>
+<script src="ui.js?v=17"></script>
+<script src="workspace.js?v=17"></script>
+<script src="cloud.js?v=17"></script>
 </body>
 </html>

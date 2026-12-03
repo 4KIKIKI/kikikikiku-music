@@ -522,3 +522,14 @@ body{height:100dvh;min-height:0;overflow:hidden;padding:12px;display:flex;flex-d
 
 @media(max-width:700px){.ctrl .icon-btn[data-label]::after,.player-tools .icon-btn[data-label]::after,#miniPlayer .icon-btn[data-label]::after,.player-top .icon-btn[data-label]::after{display:none}.ctrl .icon-btn[data-label],.player-tools .icon-btn[data-label],#miniPlayer .icon-btn[data-label],.player-top .icon-btn[data-label]{display:inline-grid;place-items:center;padding:0;gap:0}}
 .selection-bar{position:sticky;top:58px;background:#89BDD3;z-index:7;padding:10px 0;flex-wrap:wrap}.selection-bar+ul .track input[type=checkbox]{width:20px;height:20px;flex:none}.selection-bar button:disabled{opacity:.45}
+
+/* v17: simplify library and playback controls. */
+.library-tabs{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0 24px}
+.library-tab{display:flex;align-items:center;gap:10px;padding:14px 17px;flex:1 1 180px;justify-content:flex-start;text-align:left;box-shadow:var(--raised)}
+.library-tab[aria-pressed=true]{box-shadow:var(--recessed);color:#294B59}
+.library-tab-icon{color:#294B59;display:inline-grid;place-items:center;flex:none}
+.library-tab-icon svg{width:24px;height:24px}
+#profileBtn,#repeatBtn,#profileBtn:hover,#repeatBtn:hover,#repeatBtn.on,#repeatBtn[aria-pressed=true]{box-shadow:none;border:0;background:transparent}
+#profileBtn:focus:not(:focus-visible),#repeatBtn:focus:not(:focus-visible){outline:none}
+#repeatBtn[aria-pressed=true]{color:#fff}
+@media(max-width:700px){#heartBtn[data-label]::after{display:none}#heartBtn[data-label]{display:inline-grid;place-items:center;padding:0;gap:0}.library-tab{flex-basis:100%;min-height:50px}}

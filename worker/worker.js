@@ -3,7 +3,7 @@ import {metadata,recommendations} from './discovery.js';
 const ALLOWED = new Set(['https://4kikiki.github.io','http://localhost:8766','http://127.0.0.1:8766']);
 import {cloud} from './cloud.js';
 import {googleKeyHealth} from './google.js';
-const BUILD='v16';
+const BUILD='v17';
 export default {
   async fetch(req, env) {
     const u=new URL(req.url), origin=req.headers.get('Origin');

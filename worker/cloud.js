@@ -29,7 +29,7 @@ async function user(db,req,required=false){
   if(!u&&required)fail(401,'ログインし直してください');return u||null;
 }
 async function session(db,id){
-  const token=random();await db.batch([db.prepare('DELETE FROM sessions WHERE expires_at<=?').bind(now()),db.prepare('INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,?)').bind(await hash(token),id,now()+86400)]);
+  const token=random();await db.batch([db.prepare('DELETE FROM sessions WHERE expires_at<=?').bind(now()),db.prepare('INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,?)').bind(await hash(token),id,now()+30*86400)]);
   return token;
 }
 function tracks(value){
@@ -57,7 +57,7 @@ export async function cloud(req,env,json){
       const b=await body(req);
       if(typeof b.proof!=='string'||!KEY.test(b.proof))fail(400,'ログインをやり直してください');
       const nonce=await hash(b.proof);
-      let g;try{g=await verifyGoogle(b.credential,nonce)}catch(e){const code=['Invalid token','Invalid header','Invalid issuer','Invalid audience','Invalid time','Invalid nonce','Invalid subject','Invalid signature','Unknown signing key','Google keys unavailable','Invalid claims','Verification runtime error'].includes(e.message)?e.message:'Verification failed';fail(401,'Google認証エラー（'+code+' / API v16）。Googleログインを開き直してください')}
+      let g;try{g=await verifyGoogle(b.credential,nonce)}catch(e){const code=['Invalid token','Invalid header','Invalid issuer','Invalid audience','Invalid time','Invalid nonce','Invalid subject','Invalid signature','Unknown signing key','Google keys unavailable','Invalid claims','Verification runtime error'].includes(e.message)?e.message:'Verification failed';fail(401,'Google認証エラー（'+code+' / API v17）。Googleログインを開き直してください')}
       await initAuth(db);
       const linking=path.endsWith('/link'), old=linking?await user(db,req,true):null;
       await db.prepare('DELETE FROM google_nonces WHERE expires_at<=?').bind(now()).run();
@@ -83,6 +83,11 @@ export async function cloud(req,env,json){
       }
       if(!a)fail(503,'アカウントを作成できませんでした');
       return json({user:a,token:await session(db,a.id)},200);
+    }
+    if(method==='POST'&&path==='/api/session/renew'){
+      await user(db,req,true);const t=credential(req),ts=now();
+      await db.prepare('UPDATE sessions SET expires_at=? WHERE token_hash=? AND expires_at>? AND expires_at<?').bind(ts+30*86400,await hash(t),ts,ts+7*86400).run();
+      return json({ok:true},200);
     }
     if(method==='GET'&&path==='/api/me'){
       const a=await user(db,req,true);return json({user:a},200);
