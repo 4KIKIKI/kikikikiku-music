@@ -30,3 +30,15 @@ export async function verifyGoogle(token,nonce){
  if(!Number.isFinite(claims.exp)||!Number.isFinite(claims.iat))throw Error('Invalid time');
  return {sub:claims.sub,exp:claims.exp};
 }
+
+export async function googleKeyHealth(){
+ try{
+  const r=await fetch('https://www.googleapis.com/oauth2/v3/certs',{headers:{Accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(8000)});
+  if(!r.ok)return {status:'upstream_error',http:r.status};
+  const d=await r.json(),key=d.keys?.find(k=>k.kty==='RSA'&&k.n&&k.e);
+  if(!key)return {status:'no_rsa_key'};
+  try{await crypto.subtle.importKey('jwk',key,{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['verify']);}
+  catch{return {status:'key_import_failed'};}
+  return {status:'ok'};
+ }catch{return {status:'fetch_failed'};}
+}

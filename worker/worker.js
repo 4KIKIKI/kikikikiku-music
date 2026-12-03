@@ -1,6 +1,8 @@
 // Browser origins allowed for the published app and local development.
 const ALLOWED = new Set(['https://4kikiki.github.io','http://localhost:8766','http://127.0.0.1:8766']);
 import {cloud} from './cloud.js';
+import {googleKeyHealth} from './google.js';
+const BUILD='v10';
 export default {
   async fetch(req, env) {
     const u=new URL(req.url), origin=req.headers.get('Origin');
@@ -9,12 +11,13 @@ export default {
     const json=(o,status)=>new Response(JSON.stringify(o),{status,headers:cors});
     if(origin&&!ALLOWED.has(origin))return json({meta:{status:403}},403);
     if(req.method==='OPTIONS')return new Response(null,{status:204,headers:cors});
+    if(req.method==='GET'&&u.pathname==='/version')return json({version:BUILD,auth:'jose',service:'KIkikiKU Music'},200);
     if(req.method==='GET'&&u.pathname==='/health') {
       try {
         if(!env.DB) return json({status:'error',database:'not_bound'},503);
         await env.DB.prepare('SELECT 1 AS ok').first();
         const tables=await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name IN ('users','playlists')").all();
-        return json({status:'ok',database:'connected',schema:tables.results.length===2?'ready':'not_initialized'},200);
+        return json({status:'ok',database:'connected',schema:tables.results.length===2?'ready':'not_initialized',version:BUILD,...(u.searchParams.get('google')==='1'?{google:await googleKeyHealth()}: {})},200);
       } catch {return json({status:'error',database:'unavailable'},503)}
     }
     if(u.pathname.startsWith('/api/'))return cloud(req,env,json);

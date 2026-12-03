@@ -73,7 +73,7 @@ async function loginForm(){
 }
 const profileLabels={avatar:'プロフィール画像',recent:'最近聴いた曲',top:'過去7日間の再生トップ5',recentPlaylists:'最近聴いたプレイリスト',favorites:'お気に入りのプレイリスト',own:'自分のプレイリスト'};
 function profileLink(id){const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('profile',id);return u.href}
-function imagePreview(src){const img=elem('img');img.alt='プロフィール画像';img.width=88;img.height=88;img.style.cssText='width:88px;height:88px;object-fit:cover;border-radius:50%;background:#95B1EE;';if(src)img.src=src;else img.hidden=true;return img}
+function imagePreview(src){const img=elem('img');img.alt='プロフィール画像';img.width=88;img.height=88;img.style.cssText='width:88px;height:88px;object-fit:cover;border-radius:50%;background:#89BDD3;';if(src)img.src=src;else img.hidden=true;return img}
 async function convertImage(file){
  if(!file||!['image/jpeg','image/png','image/webp','image/gif'].includes(file.type)||file.size>12000000)throw Error('JPEG・PNG・WebP・GIF（12MB以下）を選択してください');
  const url=URL.createObjectURL(file);
