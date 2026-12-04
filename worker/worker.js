@@ -1,9 +1,9 @@
-import {metadata,recommendations} from './discovery.js';
+import {metadata,recommendations,uploaders,uploaderVideos} from './discovery.js';
 // Browser origins allowed for the published app and local development.
 const ALLOWED = new Set(['https://4kikiki.github.io','http://localhost:8766','http://127.0.0.1:8766']);
 import {cloud} from './cloud.js';
 import {googleKeyHealth} from './google.js';
-const BUILD='v17';
+const BUILD='v25';
 export default {
   async fetch(req, env) {
     const u=new URL(req.url), origin=req.headers.get('Origin');
@@ -21,6 +21,8 @@ export default {
         return json({status:'ok',database:'connected',schema:tables.results.length===2?'ready':'not_initialized',version:BUILD,...(u.searchParams.get('google')==='1'?{google:await googleKeyHealth()}: {})},200);
       } catch {return json({status:'error',database:'unavailable'},503)}
     }
+    if(req.method==='GET'&&u.pathname==='/uploaders')return uploaders(u,json);
+    if(req.method==='GET'&&u.pathname==='/uploader-videos')return uploaderVideos(u,json);
     if(req.method==='GET'&&u.pathname==='/metadata')return metadata(u,json);
     if(req.method==='GET'&&u.pathname==='/recommendations')return recommendations(u,json);
     if(u.pathname.startsWith('/api/'))return cloud(req,env,json);

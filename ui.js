@@ -28,7 +28,7 @@ async function cropFile(file,circle=true){
  }finally{URL.revokeObjectURL(url)}
 }
 let searchDestination=null;let autoColorSeed=0;
-function openMusicSearch(dest=null){searchDestination=dest;const d=$('#searchDialog');showWorkspace(d);$('#searchTarget').textContent=dest?'追加先：'+dest.name:'';state.view=null;show();refreshSearchActions();$('#searchInput').focus()}
+function openMusicSearch(dest=null){searchSeq++;searchDestination=dest;const d=$('#searchDialog');showWorkspace(d);$('#searchTarget').textContent=dest?'追加先：'+dest.name:'';state.view=null;show();refreshSearchActions();$('#searchInput').focus()}
 window.refreshSearchActions=function(){if(!$('#searchDialog').open)return;const list=$('#trackList');renderTracks(list,state.results,{play:i=>{playTracks(state.results,i);expandMusic()},actions:[['＋','プレイリストに追加',i=>searchDestination?Promise.resolve(searchDestination.add(state.results[i])).catch(e=>toast(e.message)):pick(state.results[i])],['≡','キューに追加',i=>addQ(state.results[i])]],empty:'曲名・アーティスト名・動画URLで検索できます。'});};
 $('#searchToggle').onclick=()=>openMusicSearch();$('#searchDialog').addEventListener('close',()=>{if(!$('#searchDialog').open){searchDestination=null;searchSeq++}});
 $('#lyricsOpen').onclick=()=>{setInfoMode('lyrics');showWorkspace($('#infoDialog'))};$('#queueOpen').onclick=()=>{setInfoMode('queue');showWorkspace($('#infoDialog'))};

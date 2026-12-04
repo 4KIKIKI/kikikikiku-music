@@ -37,7 +37,7 @@ function tracks(value){
   return value.map(t=>{
     if(!t||typeof t.id!=='string'||!/^(sm|so|nm)\d{1,20}$/.test(t.id))fail(400,'動画IDが不正です');
     let thumb='';if(typeof t.thumb==='string'&&t.thumb.length<=1500)try{const u=new URL(t.thumb);if(u.protocol==='https:'&&(!u.username&&!u.password)&&(!u.port||u.port==='443')&&(/(^|\.)nimg\.jp$|(^|\.)nicovideo\.jp$/.test(u.hostname)))thumb=u.href}catch{}
-    return {id:t.id,title:typeof t.title==='string'?t.title.slice(0,300):t.id,thumb,len:Math.max(0,Math.min(86400,Number(t.len)||0))};
+    return {id:t.id,title:typeof t.title==='string'?t.title.slice(0,300):t.id,thumb,len:Math.max(0,Math.min(86400,Number(t.len)||0)),creatorId:/^\d{1,15}$/.test(String(t.creatorId??''))?String(t.creatorId):null,channelId:/^\d{1,15}$/.test(String(t.channelId??''))?String(t.channelId):null,uploaderName:typeof t.uploaderName==='string'?t.uploaderName.slice(0,160):''};
   });
 }
 function playlistInput(b){

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#89BDD3">
 <title>KikikiKu Music</title>
-<link rel="manifest" href="manifest.webmanifest?v=24">
+<link rel="manifest" href="manifest.webmanifest?v=25">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-v18.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-v18-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon-v18.png">
@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@300;400;500;700&amp;display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=24">
+<link rel="stylesheet" href="style.css?v=25">
 </head>
 <body>
 <header class="top">
@@ -33,7 +33,7 @@
    <div id="placeholder">♫</div><img id="artwork" alt="" hidden>
    <button id="artworkToggle" type="button" aria-label="再生・一時停止" title="再生・一時停止"></button><div id="frameWrap" hidden><iframe id="player" title="ニコニコ動画プレイヤー" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe></div>
   </div></div>
-  <div class="song-heading"><div id="nowTitle">未再生</div><button id="heartBtn" class="icon-btn" aria-label="曲をお気に入りに追加"></button></div>
+  <div class="song-heading"><div class="song-identity"><div id="nowTitle">未再生</div><button id="nowUploader" type="button" class="uploader-link" hidden></button></div><button id="heartBtn" class="icon-btn" aria-label="曲をお気に入りに追加"></button></div>
   <div id="playerNotice" class="note" role="status">曲を選ぶと再生できます。</div>
   <div class="seekrow"><input type="range" id="seek" min="0" max="1000" value="0" aria-label="再生位置"></div>
   <div id="time">0:00 / 0:00</div><div id="barTitle" hidden></div>
@@ -55,7 +55,7 @@
  </div>
 </main>
 <footer id="miniPlayer" aria-label="ミニプレイヤー">
- <div id="miniProgress"></div><button id="miniExpand" class="mini-song" aria-label="再生画面を開く"><img id="miniArt" alt="" hidden><span id="miniTitle">曲を選択してください</span></button>
+ <div id="miniProgress"></div><button id="miniExpand" class="mini-song" aria-label="再生画面を開く"><img id="miniArt" alt="" hidden><span class="mini-identity"><span id="miniTitle">曲を選択してください</span><span id="miniUploader" hidden></span></span></button>
  <button id="miniPrev" class="icon-btn" aria-label="前の曲"></button><button id="miniPlay" class="icon-btn" aria-label="再生・一時停止"></button><button id="miniNext" class="icon-btn" aria-label="次の曲"></button><button id="miniQueue" class="icon-btn" aria-label="再生キュー"></button><button id="miniUp" class="icon-btn" aria-label="再生画面を開く"></button>
 </footer>
 <dialog id="searchDialog" class="sheet wide">
@@ -104,7 +104,7 @@
   <button id="settingsLogout" type="button" hidden>ログアウト</button>
   <p class="note">ログイン状態はこのブラウザに保存されます。</p>
   <details><summary>iPhoneでのバックグラウンド再生</summary><p class="note">Safariで再生を開始し、別のアプリに切り替えて確認してください。停止した場合、コントロールセンターに再生操作があれば再開を試せます。iPhoneで外部プレイヤーのバックグラウンド再生や小窓再生を利用できない場合があります。ブラウザの完全終了や次の曲の自動再生は保証できません。</p></details>
-  <p class="note">KikikiKu Music · Ver.24</p>
+  <p class="note">KikikiKu Music · Ver.25</p>
   <div hidden><button id="exportBtn">書き出し</button><input type="file" id="importInput" accept="application/json" hidden></div>
 </dialog>
 
@@ -117,9 +117,9 @@
   <div id="cloudContent"></div>
 
 </dialog>
-<script src="app.js?v=24"></script>
-<script src="ui.js?v=24"></script>
-<script src="workspace.js?v=24"></script>
-<script src="cloud.js?v=24"></script>
+<script src="app.js?v=25"></script>
+<script src="ui.js?v=25"></script>
+<script src="workspace.js?v=25"></script>
+<script src="cloud.js?v=25"></script>
 </body>
 </html>
