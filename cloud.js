@@ -26,7 +26,7 @@ function setAccount(){
  if(!account)action('Googleログイン',loginForm,nav);
 }
 function heading(s){$('#cloudHeading').textContent=s;$('#cloudSave').hidden=true;$('#cloudSave').onclick=null;dlg.scrollTop=0;}
-function clearAccount(){forget();token=null;account=null;avatar='';likedTracks=[];likedAccount=null;refreshHeart();pendingKey=null;historyEnabled=false;content.replaceChildren();if(state.cloudPlayback){state.queue=[];stop();state.cloudPlayback=false}setAccount()}
+function clearAccount(){forget();token=null;account=null;avatar='';likedTracks=[];likedAccount=null;refreshHeart();pendingKey=null;historyEnabled=false;content.replaceChildren();if(state.cloudPlayback){state.queue=[];state.queueSources=[];stop();state.cloudPlayback=false}setAccount()}
 async function api(path,method='GET',data,quiet=false){
  const headers={};if(token)headers.Authorization='Bearer '+token;if(data!==undefined)headers['Content-Type']='application/json';
  const requestToken=token;const response=await fetch(DEFAULT_PROXY+path,{method,headers,body:data===undefined?undefined:JSON.stringify(data),cache:'no-store',credentials:'omit'});
@@ -106,7 +106,7 @@ function uniqueRecent(items){const seen=new Set();return cleanList(items).filter
 function profileTracks(items,top=false){
  if(!items.length){content.append(elem('p','note','まだ再生履歴はありません'));return}
  const list=elem('ul','tracks');content.append(list);
- const clean=cleanList(items);renderTracks(list,clean,{play:i=>{state.shuffle=false;updateShuffle();playTracks(clean,i);expandMusic()},empty:'曲がありません'});
+ const clean=cleanList(items);renderTracks(list,clean,{play:i=>{state.shuffle=false;updateShuffle();playTracks(clean,i);expandMusic()},actions:[['≡＋','キューに追加',i=>addQ(clean[i])]],empty:'曲がありません'});
  if(top)Array.from(list.children).forEach((li,i)=>{const text=li.querySelector('.s');if(text){text.textContent+=' ・ '+items[i].plays+'回';text.dataset.keep='1'}});
 }
 async function profileForm(id=null,editing=false,publicPreview=false){
@@ -379,7 +379,7 @@ window.refreshMusicHome=async()=>{
   try{profile=await Promise.race([api('/api/profile/me','GET',undefined,true),new Promise(resolve=>setTimeout(()=>resolve(null),4500))])}catch{}
  }
  if(request!==homeRequest||current!==account?.id)return;
- return renderMusicHome(profile,(id,local)=>{showWorkspace(dlg);if(!isEditing())run(()=>local?localDetail(id):detail(id))});
+ return renderMusicHome(profile,(id,local)=>{showWorkspace(dlg);if(!isEditing())run(()=>local?localDetail(id):detail(id))},async(id,local)=>{try{if(local){const p=playlists[id];if(!p)throw Error('プレイリストがありません');addQueueTracks(p.items,{localName:p.name});return}const ownerAtStart=account?.id;const p=await api('/api/playlists/'+encodeURIComponent(id));if(ownerAtStart!==account?.id)return;addQueueTracks(p.items,{playlistId:p.id||id},true)}catch(e){toast(e.message)}});
 };
 (async()=>{
  // Do not wait for the sign-in or favorites API to initialize the home screen.
