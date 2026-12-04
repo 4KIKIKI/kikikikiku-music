@@ -31,9 +31,10 @@ let searchDestination=null;let autoColorSeed=0;
 function openMusicSearch(dest=null){searchDestination=dest;const d=$('#searchDialog');showWorkspace(d);$('#searchTarget').textContent=dest?'追加先：'+dest.name:'';state.view=null;show();refreshSearchActions();$('#searchInput').focus()}
 window.refreshSearchActions=function(){if(!$('#searchDialog').open)return;const list=$('#trackList');renderTracks(list,state.results,{play:i=>{playTracks(state.results,i);expandMusic()},actions:[['＋','プレイリストに追加',i=>searchDestination?Promise.resolve(searchDestination.add(state.results[i])).catch(e=>toast(e.message)):pick(state.results[i])],['≡','キューに追加',i=>addQ(state.results[i])]],empty:'曲名・アーティスト名・動画URLで検索できます。'});};
 $('#searchToggle').onclick=()=>openMusicSearch();$('#searchDialog').addEventListener('close',()=>{if(!$('#searchDialog').open){searchDestination=null;searchSeq++}});
-$('#lyricsOpen').onclick=()=>{$('[data-tab=lyrics]').click();showWorkspace($('#infoDialog'))};$('#queueOpen').onclick=()=>{$('[data-tab=queue]').click();showWorkspace($('#infoDialog'))};
+$('#lyricsOpen').onclick=()=>{setInfoMode('lyrics');showWorkspace($('#infoDialog'))};$('#queueOpen').onclick=()=>{setInfoMode('queue');showWorkspace($('#infoDialog'))};
 $('#addCurrent').onclick=()=>{const t=state.queue[state.index];if(t)pick(t);else toast('曲を選択してください')};
-for(const [id,icon] of Object.entries({searchToggle:'search',libraryBtn:'cassette',cloudBtn:'people',profileBtn:'user',settingsBtn:'gear',heartBtn:'heart',addCurrent:'add',lyricsOpen:'lyrics',queueOpen:'queue',modeBtn:'video',nowLink:'external',shuffleBtn:'shuffle',prevBtn:'prev',nextBtn:'next'}))musicIcon($('#'+id),icon);
+ICONS.clear='<path d="m6 6 12 12M18 6 6 18"/>';ICONS.queueAdd='<path d="M3 5h18M3 11h12M3 17h9M18 14v8m-4-4h8"/>';ICONS.grip='<path stroke-width="3" d="M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01"/>';
+for(const [id,icon] of Object.entries({searchClear:'clear',searchSubmit:'search',searchToggle:'search',libraryBtn:'cassette',cloudBtn:'search',profileBtn:'user',settingsBtn:'gear',heartBtn:'heart',addCurrent:'add',lyricsOpen:'lyrics',queueOpen:'queue',modeBtn:'video',nowLink:'external',shuffleBtn:'shuffle',prevBtn:'prev',nextBtn:'next'}))musicIcon($('#'+id),icon);
 updatePlay();updateRepeat();updateShuffle();
 for(const d of $('dialog'))d.addEventListener('click',e=>{if(d.classList.contains('workspace-panel')||e.target!==d)return;const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()});
 

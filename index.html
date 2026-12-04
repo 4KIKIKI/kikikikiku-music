@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#89BDD3">
 <title>KikikiKu Music</title>
-<link rel="manifest" href="manifest.webmanifest?v=22">
+<link rel="manifest" href="manifest.webmanifest?v=23">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-v18.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-v18-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon-v18.png">
@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@300;400;500;700&amp;display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=22">
+<link rel="stylesheet" href="style.css?v=23">
 </head>
 <body>
 <header class="top">
@@ -21,7 +21,7 @@
  <div class="header-actions"><button id="homeBtn" class="icon-btn" aria-label="ホーム"></button>
   <button id="searchToggle" class="icon-btn" aria-label="曲を検索"></button>
   <button id="libraryBtn" class="icon-btn" aria-label="ライブラリ"></button>
-  <button id="cloudBtn" class="icon-btn" aria-label="みんなのプレイリスト"></button>
+  <button id="cloudBtn" class="icon-btn" aria-label="プレイリスト検索"></button>
   <button id="profileBtn" class="icon-btn avatar-btn" aria-label="プロフィール"></button>
   <button id="settingsBtn" class="icon-btn" aria-label="設定"></button>
  </div>
@@ -31,7 +31,7 @@
  <div class="player-core"><div class="player-top"><button id="minimizeBtn" class="icon-btn" aria-label="再生画面を最小化"></button></div>
   <div class="stage-slot"><div id="stage" class="stage audio">
    <div id="placeholder">♫</div><img id="artwork" alt="" hidden>
-   <div id="frameWrap" hidden><iframe id="player" title="ニコニコ動画プレイヤー" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe></div>
+   <button id="artworkToggle" type="button" aria-label="再生・一時停止" title="再生・一時停止"></button><div id="frameWrap" hidden><iframe id="player" title="ニコニコ動画プレイヤー" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe></div>
   </div></div>
   <div class="song-heading"><div id="nowTitle">未再生</div><button id="heartBtn" class="icon-btn" aria-label="曲をお気に入りに追加"></button></div>
   <div id="playerNotice" class="note" role="status">曲を選ぶと再生できます。</div>
@@ -61,7 +61,7 @@
 <dialog id="searchDialog" class="sheet wide">
  <div class="sheet-head"><h2 id="listTitle">検索結果</h2><button data-close class="icon-btn close-icon" aria-label="閉じる">×</button></div>
    <form id="searchForm">
-    <input id="searchInput" placeholder="キーワード / 動画URL / sm番号" autocomplete="off" required>
+    <div class="search-field"><input id="searchInput" type="text" inputmode="search" enterkeyhint="search" placeholder="キーワード / 動画URL / sm番号" autocomplete="off" required><button type="button" id="searchClear" class="search-field-icon" aria-label="入力をクリア" title="入力をクリア" hidden></button><button type="submit" id="searchSubmit" class="search-field-icon" aria-label="検索" title="検索"></button></div>
     <select id="searchSort" aria-label="並び順">
       <option value="-viewCounter">再生数順</option>
       <option value="-startTime">新着順</option>
@@ -70,7 +70,7 @@
     </select>
     <label class="chk"><input type="checkbox" id="tagOnly">タグ完全一致</label>
     <label class="chk"><input type="checkbox" id="musicOnly">音楽のみ</label>
-    <button class="primary">検索</button>
+
   </form>
 
  <div id="searchTarget" class="note"></div>
@@ -78,8 +78,8 @@
 </dialog>
 <div hidden><ul id="playlistList"></ul><button id="newPlaylistBtn"></button></div>
 <dialog id="infoDialog" class="sheet">
- <div class="sheet-head"><h2>歌詞・再生キュー</h2><button data-close class="icon-btn close-icon" aria-label="閉じる">×</button></div>
- <div class="tabs"><button data-tab="lyrics">歌詞・説明文</button><button data-tab="queue">再生キュー</button></div>
+ <div class="sheet-head"><h2 id="infoHeading">歌詞・説明文</h2><button data-close class="icon-btn close-icon" aria-label="閉じる">×</button></div>
+
      <div id="lyricsPanel" class="panel">
       <div class="lyrics-src">
         <button data-src="desc" class="active">説明文</button>
@@ -100,25 +100,26 @@
 
 <dialog id="settings">
   <div class="sheet-head"><h3>設定</h3><button data-close class="icon-btn close-icon" aria-label="閉じる">×</button></div>
-  <button id="settingsProfile">アカウント・プロフィール</button>
+  <button id="settingsProfile" type="button">プロフィール編集</button>
+  <button id="settingsLogout" type="button" hidden>ログアウト</button>
   <p class="note">ログイン状態はこのブラウザに保存されます。</p>
   <details><summary>iPhoneでのバックグラウンド再生</summary><p class="note">Safariで再生を開始し、別のアプリに切り替えて確認してください。停止した場合、コントロールセンターに再生操作があれば再開を試せます。iPhoneで外部プレイヤーのバックグラウンド再生や小窓再生を利用できない場合があります。ブラウザの完全終了や次の曲の自動再生は保証できません。</p></details>
-  <p class="note">KikikiKu Music · Ver.22</p>
+  <p class="note">KikikiKu Music · Ver.23</p>
   <div hidden><button id="exportBtn">書き出し</button><input type="file" id="importInput" accept="application/json" hidden></div>
 </dialog>
 
 <div id="toast" role="status"></div>
 <dialog id="cloudDialog" style="width:min(680px,94vw);max-height:85dvh;overflow:auto">
-  <div class="sheet-head"><h3 id="cloudHeading">みんなのプレイリスト</h3><div class="sheet-actions"><button id="cloudSave" class="icon-btn" aria-label="保存" hidden></button><button id="cloudClose" class="icon-btn close-icon" aria-label="閉じる">×</button></div></div>
+  <div class="sheet-head"><h3 id="cloudHeading">プレイリスト検索</h3><div class="sheet-actions"><button id="cloudSave" class="icon-btn" aria-label="保存" hidden></button><button id="cloudClose" class="icon-btn close-icon" aria-label="閉じる">×</button></div></div>
   <div id="cloudAccount" class="note"></div>
   <div class="row" id="cloudNav"></div>
   <p id="cloudStatus" class="note" role="status"></p>
   <div id="cloudContent"></div>
 
 </dialog>
-<script src="app.js?v=22"></script>
-<script src="ui.js?v=22"></script>
-<script src="workspace.js?v=22"></script>
-<script src="cloud.js?v=22"></script>
+<script src="app.js?v=23"></script>
+<script src="ui.js?v=23"></script>
+<script src="workspace.js?v=23"></script>
+<script src="cloud.js?v=23"></script>
 </body>
 </html>

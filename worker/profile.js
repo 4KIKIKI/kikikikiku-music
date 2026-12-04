@@ -62,7 +62,7 @@ export async function profileRoute(req,db,u,body,user,tracks,fail,json){
    if(own){out.privacy=v;out.historyEnabled=enabled}
    const allowed=k=>own||v[k], all=async(s,...args)=>(await db.prepare(s).bind(...args).all()).results;
    if(allowed('recent')&&(own||enabled)){
-    const r=await all('SELECT track_json,played_at FROM listening_events WHERE user_id=? ORDER BY played_at DESC,event_id DESC LIMIT 20',id);
+    const r=await all('SELECT track_json,played_at FROM (SELECT track_json,played_at,event_id,ROW_NUMBER() OVER (PARTITION BY video_id ORDER BY played_at DESC,event_id DESC) AS rn FROM listening_events WHERE user_id=?) WHERE rn=1 ORDER BY played_at DESC,event_id DESC LIMIT 10',id);
     out.sections.recent=r.map(x=>({...JSON.parse(x.track_json),played_at:x.played_at}));
    }
    if(allowed('top')&&(own||enabled)){
