@@ -144,9 +144,6 @@ async function profileForm(id=null,editing=false,publicPreview=false){
   else{if(!arr.length)content.append(elem('p','note','まだプレイリストがありません'));for(const x of arr){if(publicPreview&&(x.local||x.visibility&&x.visibility!=='public'))continue;if(x.local){content.append(elem('p','note',x.name+'（端末内・本人のみ）'));continue}const row=elem('div','row');content.append(row);action(x.name,()=>detail(x.id),row);row.append(elem('span','note',(x.count??0)+'曲'))}}
  }
  if(p.isOwner&&!publicPreview&&!editing){
-  content.append(elem('hr'),elem('h4','','この端末のプレイリスト（本人のみ）'));
-  for(const [id,l] of Object.entries(playlists))action(l.name,()=>localDetail(id));
-  action('端末のリストをクラウドに保存',saveForm);
   const old=elem('details');old.append(elem('summary','','以前のログインキーアカウントとの連携'));content.append(old);
   const host=elem('div','row');old.append(host);old.addEventListener('toggle',()=>{if(old.open&&!host.children.length)googleButton(host,null,true).catch(e=>{host.textContent=e.message})});
  }
@@ -199,14 +196,13 @@ async function detail(id,editing=false){
  content.replaceChildren();const titleRow=elem('div','library-row');titleRow.append(coverTile(cover,items),elem('h3','',p.name));content.append(titleRow,elem('p','note',p.creator+' ・ '+visibilityLabel[p.visibility]+' ・ '+items.length+'曲'));
  if(p.creatorId)action('作成者のプロフィール',()=>profileForm(p.creatorId));
  if(p.description)content.append(elem('p','',p.description));
- const row=elem('div','row');content.append(row);
+ const row=elem('div','row playlist-actions');content.append(row);
  function play(i,shuffle=false){if(!items[i])return;state.shuffle=shuffle;updateShuffle();playTracks(items,i,true,{playlistId:p.id});expandMusic()}
  toolAction('play','すべて再生',()=>play(0),row).disabled=!items.length;
  toolAction('shuffle','シャッフル再生',()=>play(Math.floor(Math.random()*items.length),true),row).disabled=!items.length;
  toolAction('queueAdd','キューに追加',()=>addQueueTracks(items,{playlistId:p.id},true),row).disabled=!items.length;
  if(account&&(p.visibility==='public'||p.isOwner)){const f=await api('/api/favorites/'+p.id);let favorite=f.favorite;const fav=toolAction(favorite?'liked':'heart',favorite?'お気に入り解除':'お気に入り登録',async()=>{const r=await api('/api/favorites/'+p.id,favorite?'DELETE':'PUT');favorite=r.favorite;labelIcon(fav,favorite?'liked':'heart',favorite?'お気に入り解除':'お気に入り登録');message(favorite?'お気に入りに登録しました':'お気に入りから削除しました')},row)}
  if(p.visibility!=='private')toolAction('share','共有リンクをコピー',()=>{const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('playlist',p.id);return copyText(u.href)},row);
- toolAction('copy','端末にコピー',()=>{if(p.visibility==='private'&&!confirm('この端末のブラウザにコピーします。ログアウト後も端末内に残ります。続けますか？'))return;const id='pl'+crypto.randomUUID();playlists[id]={name:p.name,items:items.map(t=>({...t})),cover};savePL();message('端末にコピーしました')},row);
  const list=elem('ul','tracks');if(!editing){content.append(list);renderTracks(list,items,{play:i=>play(i),actions:[['≡＋','キューに追加',i=>addQueueTracks([items[i]],{playlistId:p.id},true)]],empty:'曲がありません'})}
  if(!p.isOwner)return;
  if(!editing){
@@ -298,7 +294,7 @@ async function localDetail(id,editing=false){
  heading(editing?'プレイリスト管理':'プレイリスト');content.replaceChildren();
  const title=elem('div','library-row');title.append(coverTile(p.cover,p.items),elem('h3','',p.name));content.append(title,elem('p','note','端末内 ・ '+p.items.length+'曲'));
  if(!editing){
-  const row=elem('div','row');content.append(row);
+  const row=elem('div','row playlist-actions');content.append(row);
   toolAction('play','すべて再生',()=>{state.shuffle=false;updateShuffle();playTracks(p.items,0,false,{localName:p.name});expandMusic()},row).disabled=!p.items.length;
   toolAction('queueAdd','キューに追加',()=>addQueueTracks(p.items,{localName:p.name}),row).disabled=!p.items.length;
   toolAction('copy','曲を選択してコピー',()=>selectTracks(p.items,()=>localDetail(id),true),row);toolAction('add','曲を追加',()=>startAdd({id,name:p.name,cloud:false}),row);toolAction('edit','プレイリスト管理',()=>localDetail(id,true),row);
