@@ -5,15 +5,18 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#89BDD3">
 <title>KikikiKu Music</title>
-<link rel="manifest" href="manifest.webmanifest?v=25">
+<link rel="manifest" href="manifest.webmanifest?v=26">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-v18.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-v18-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon-v18.png">
 <meta name="apple-mobile-web-app-title" content="KikikiKu Music">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@300;400;500;700&amp;display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=25">
+<link rel="stylesheet" href="style.css?v=26">
 </head>
 <body>
 <header class="top">
@@ -31,7 +34,7 @@
  <div class="player-core"><div class="player-top"><button id="minimizeBtn" class="icon-btn" aria-label="再生画面を最小化"></button></div>
   <div class="stage-slot"><div id="stage" class="stage audio">
    <div id="placeholder">♫</div><img id="artwork" alt="" hidden>
-   <button id="artworkToggle" type="button" aria-label="再生・一時停止" title="再生・一時停止"></button><div id="frameWrap" hidden><iframe id="player" title="ニコニコ動画プレイヤー" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe></div>
+   <button id="artworkToggle" type="button" aria-label="再生・一時停止" title="再生・一時停止"></button>
   </div></div>
   <div class="song-heading"><div class="song-identity"><div id="nowTitle">未再生</div><button id="nowUploader" type="button" class="uploader-link" hidden></button></div><button id="heartBtn" class="icon-btn" aria-label="曲をお気に入りに追加"></button></div>
   <div id="playerNotice" class="note" role="status">曲を選ぶと再生できます。</div>
@@ -103,9 +106,10 @@
   <button id="settingsProfile" type="button">プロフィール編集</button>
   <button id="settingsLogout" type="button" hidden>ログアウト</button>
   <p class="note">ログイン状態はこのブラウザに保存されます。</p>
-  <details><summary>iPhoneでのバックグラウンド再生</summary><p class="note">Safariで再生を開始し、別のアプリに切り替えて確認してください。停止した場合、コントロールセンターに再生操作があれば再開を試せます。iPhoneで外部プレイヤーのバックグラウンド再生や小窓再生を利用できない場合があります。ブラウザの完全終了や次の曲の自動再生は保証できません。</p></details>
-  <p class="note">KikikiKu Music · Ver.25</p>
-  <div hidden><button id="exportBtn">書き出し</button><input type="file" id="importInput" accept="application/json" hidden></div>
+  <details><summary>iPhoneでのバックグラウンド再生</summary><p class="note">最初の1曲だけ再生ボタンを押してください。あとは画面ロック中や他のアプリを使っている間も再生が続き、曲が終わると次の曲が自動で始まります。ロック画面やイヤホンから一時停止・曲送りもできます。ホーム画面に追加するとアプリのように使えます。Safariのタブを閉じる、またはアプリ一覧から上にスワイプして終了すると止まります。ログイン必須・有料・チャンネル動画（so番号）など一部の曲は再生できず、自動でスキップします。</p></details>
+  <div class="row"><button id="exportBtn" type="button">プレイリストを書き出し</button><button id="importBtn" type="button">プレイリストを読み込み</button><input type="file" id="importInput" accept="application/json,.json" hidden></div>
+  <p class="note">機種変更や移行のときは、書き出したファイルを新しい端末で読み込んでください。</p>
+  <p class="note">KikikiKu Music · Ver.26</p>
 </dialog>
 
 <div id="toast" role="status"></div>
@@ -117,9 +121,9 @@
   <div id="cloudContent"></div>
 
 </dialog>
-<script src="app.js?v=25"></script>
-<script src="ui.js?v=25"></script>
-<script src="workspace.js?v=25"></script>
-<script src="cloud.js?v=25"></script>
+<script src="app.js?v=26"></script>
+<script src="ui.js?v=26"></script>
+<script src="workspace.js?v=26"></script>
+<script src="cloud.js?v=26"></script>
 </body>
 </html>
