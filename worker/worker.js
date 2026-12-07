@@ -3,16 +3,18 @@ import {metadata,recommendations,uploaders,uploaderVideos} from './discovery.js'
 const ALLOWED = new Set(['https://4kikiki.github.io','http://localhost:8766','http://127.0.0.1:8766']);
 import {cloud} from './cloud.js';
 import {googleKeyHealth} from './google.js';
-const BUILD='v25';
+import {audioRoute} from './audio.js';
+const BUILD='v26';
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const u=new URL(req.url), origin=req.headers.get('Origin');
     const cors={'Vary':'Origin','Access-Control-Allow-Methods':'GET, POST, PUT, DELETE, OPTIONS','Content-Type':'application/json; charset=utf-8','Access-Control-Allow-Headers':'Content-Type, Authorization','Cache-Control':'no-store'};
     if(origin&&ALLOWED.has(origin))cors['Access-Control-Allow-Origin']=origin;
     const json=(o,status)=>new Response(JSON.stringify(o),{status,headers:cors});
     if(origin&&!ALLOWED.has(origin))return json({meta:{status:403}},403);
+    if(u.pathname.startsWith('/hls/'))return audioRoute(req,u,cors,ctx);
     if(req.method==='OPTIONS')return new Response(null,{status:204,headers:cors});
-    if(req.method==='GET'&&u.pathname==='/version')return json({version:BUILD,auth:'jose',service:'KikikiKu Music'},200);
+    if(req.method==='GET'&&u.pathname==='/version')return json({version:BUILD,auth:'jose',audio:'hls',service:'KikikiKu Music'},200);
     if(req.method==='GET'&&u.pathname==='/health') {
       try {
         if(!env.DB) return json({status:'error',database:'not_bound'},503);
